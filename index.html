@@ -78,10 +78,11 @@ function digitProbs(x){
 
 /* ---------- Ricerca delle cartelle nella foto ---------- */
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
-function findCells(gray,block,c,mode){ // caselle = "buchi" rettangolari racchiusi dalle linee
+function findCells(gray,block,c,mode,thick){ // caselle = "buchi" rettangolari racchiusi dalle linee
   const bw=new cv.Mat(),hier=new cv.Mat(),cs=new cv.MatVector(),cells=[];
   try{
     cv.adaptiveThreshold(gray,bw,255,cv.ADAPTIVE_THRESH_MEAN_C,mode,block,c);
+    if(thick){const k=cv.Mat.ones(3,3,cv.CV_8U);cv.dilate(bw,bw,k);k.delete()} // richiude le linee sottili interrotte
     cv.findContours(bw,cs,hier,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE);
     const total=gray.cols*gray.rows;
     for(let i=0;i<cs.size();i++){
@@ -93,77 +94,93 @@ function findCells(gray,block,c,mode){ // caselle = "buchi" rettangolari racchiu
         let w=r.size.width,h=r.size.height,a=r.angle;
         while(a>45){a-=90;[w,h]=[h,w]}
         while(a<=-45){a+=90;[w,h]=[h,w]}
-        if(area/(w*h)>.68&&w/h>.35&&w/h<3)cells.push({x:r.center.x,y:r.center.y,w,h,a,area,parent});
+        const fill=area/(w*h);
+        if(fill>.42&&w/h>.35&&w/h<6)cells.push({x:r.center.x,y:r.center.y,w,h,a,area,fill,parent});
       }
       k.delete();
     }
   }finally{bw.delete();hier.delete();cs.delete()}
   return cells;
 }
+// Una casella può essere larga più colonne (cartelle con i disegni): s = numero di colonne occupate.
 function lattices(cells){ // raggruppa le caselle vicine e assegna a ciascuna colonna i e riga j
   const byParent=new Map();
   for(const c of cells){if(!byParent.has(c.parent))byParent.set(c.parent,[]);byParent.get(c.parent).push(c)}
   const groups=[],rest=[];
-  for(const g of byParent.values())g.length>=14?groups.push(g):rest.push(...g);
+  for(const g of byParent.values())g.length>=10?groups.push(g):rest.push(...g);
   if(rest.length>=14)groups.push(rest);
   const found=[];
   for(const g of groups){
+    // misura tipica della casella singola: la più frequente fra i rettangoli puliti
+    const clean=g.filter(c=>c.fill>.75&&c.w/c.h<3),like=c=>clean.filter(d=>d.w/c.w>.7&&d.w/c.w<1.43&&d.h/c.h>.7&&d.h/c.h<1.43);
+    let unit=[];
+    for(const c of clean){const l=like(c);if(l.length>unit.length)unit=l}
+    if(unit.length<8)continue;
     const free=new Set(g);
-    while(free.size>=14){
-      const seed=free.values().next().value,cluster=[seed];
-      free.delete(seed);seed.i=seed.j=0;
+    for(const seed of unit){
+      if(!free.has(seed))continue;
+      const cluster=[seed];
+      free.delete(seed);seed.i=seed.j=0;seed.s=1;seed.uw=seed.w;
       for(let q=0;q<cluster.length;q++){
-        const A=cluster[q],t=A.a*Math.PI/180,cos=Math.cos(t),sin=Math.sin(t);
+        const A=cluster[q],t=A.a*Math.PI/180,cos=Math.cos(t),sin=Math.sin(t),uw=A.uw;
         for(const B of [...free]){
-          const ratio=B.area/A.area;
-          if(ratio<.5||ratio>2)continue;
-          const dx=B.x-A.x,dy=B.y-A.y,u=(dx*cos+dy*sin)/((A.w+B.w)/2),v=(-dx*sin+dy*cos)/((A.h+B.h)/2);
-          const iu=Math.round(u),iv=Math.round(v);
-          if(Math.abs(iu)+Math.abs(iv)!==1||Math.abs(u-iu)>.38||Math.abs(v-iv)>.38)continue;
-          B.i=A.i+iu;B.j=A.j+iv;free.delete(B);cluster.push(B);
+          const s=Math.round(B.w/uw),rh=B.h/A.h;
+          if(s<1||s>4||Math.abs(B.w/uw-s)>.28||rh<.7||rh>1.43||(s===1&&B.fill<.68))continue;
+          const dx=B.x-A.x,dy=B.y-A.y,pitch=(uw+B.w/s)/2;
+          const u=(dx*cos+dy*sin)/pitch-(s-A.s)/2,v=(-dx*sin+dy*cos)/((A.h+B.h)/2),iu=Math.round(u),iv=Math.round(v);
+          if(Math.abs(u-iu)>.38||Math.abs(v-iv)>.38)continue;
+          const beside=iv===0&&(iu===A.s||iu===-s),stacked=Math.abs(iv)===1&&iu<A.s&&iu>-s;
+          if(!beside&&!stacked)continue;
+          B.s=s;B.uw=s===1?B.w:uw;B.i=A.i+iu;B.j=A.j+iv;free.delete(B);cluster.push(B);
         }
       }
-      if(cluster.length>=14)found.push(cluster);
+      if(cluster.length>=10)found.push(cluster);
     }
   }
   return found;
 }
-function trim(cells,key,size){ // elimina righe/colonne spurie ai bordi
-  for(;;){
-    const v=cells.map(c=>c[key]),lo=Math.min(...v),hi=Math.max(...v);
-    if(hi-lo+1<=size)return cells;
-    const nl=v.filter(x=>x===lo).length,nh=v.filter(x=>x===hi).length;
-    cells=cells.filter(c=>c[key]!==(nl<=nh?lo:hi));
-  }
-}
 function splitCards(cluster){
-  const span=k=>{const v=cluster.map(c=>c[k]);return Math.max(...v)-Math.min(...v)+1};
-  let cells=cluster,side=false;
-  if(span('i')<9){ // foto di lato: le 9 colonne sono verticali
-    if(span('j')<9)return [];
-    cells=cluster.map(c=>({...c,i:c.j,j:-c.i,w:c.h,h:c.w}));side=true;
+  let cells=cluster;
+  const lo=()=>Math.min(...cells.map(c=>c.i)),hi=()=>Math.max(...cells.map(c=>c.i+c.s));
+  while(hi()-lo()>9){ // colonne spurie ai bordi
+    const a=lo(),b=hi(),L=cells.filter(c=>c.i===a),R=cells.filter(c=>c.i+c.s===b),drop=L.length<=R.length?L:R;
+    cells=cells.filter(c=>!drop.includes(c));
   }
-  cells=trim(cells,'i',9);
-  const i0=Math.min(...cells.map(c=>c.i)),count=new Map();
-  cells.forEach(c=>count.set(c.j,(count.get(c.j)||0)+1));
+  if(!cells.length||hi()-lo()<5)return [];
+  // se mancano colonne ai lati, le posizioni possibili sono più di una: decide poi la lettura
+  const shifts=[];
+  for(let i0=hi()-9;i0<=lo();i0++)shifts.push(i0);
+  const count=new Map();
+  cells.forEach(c=>count.set(c.j,(count.get(c.j)||0)+c.s));
   const rows=[...count.keys()].filter(j=>count.get(j)>=3).sort((a,b)=>a-b),out=[];
+  if(rows.length===2&&rows[1]===rows[0]+1&&cells.length>=10){ // una riga non vista: può essere sopra o sotto
+    const part=j0=>cells.filter(c=>rows.includes(c.j)).map(c=>({...c,j:c.j-j0}));
+    return [{cells:part(rows[0]),shifts,down:[0,-1]}];
+  }
   if(rows.length<3)return [];
   const first=rows[0],n=Math.floor((rows[rows.length-1]-first+1)/3);
   for(let k=0;k<n;k++){
-    const part=cells.filter(c=>c.j>=first+k*3&&c.j<first+k*3+3).map(c=>({...c,i:c.i-i0,j:c.j-first-k*3}));
-    if(part.length>=14&&new Set(part.map(c=>c.j)).size===3)out.push({cells:part,side});
+    const part=cells.filter(c=>c.j>=first+k*3&&c.j<first+k*3+3).map(c=>({...c,j:c.j-first-k*3}));
+    if(part.length>=10&&new Set(part.map(c=>c.j)).size===3)out.push({cells:part,shifts});
   }
   return out;
 }
 function findCards(gray){
   const side=Math.max(gray.cols,gray.rows),odd=v=>Math.max(3,Math.round(v)|1);
   const tries=[[45,9],[90,7],[25,12],[45,4]].map(([d,c])=>[odd(side/d),c,cv.THRESH_BINARY_INV]);
+  tries.push([odd(side/45),7,cv.THRESH_BINARY_INV,true]);
   tries.push([odd(side/45),-7,cv.THRESH_BINARY]); // linee chiare su fondo colorato
-  let best=[],score=0;
+  // ogni tentativo può vedere cartelle diverse: di ciascuna si tiene la versione più completa
+  const cover=c=>c.cells.reduce((a,q)=>a+q.s,0);
+  const box=c=>{const x=c.cells.map(q=>q.x),y=c.cells.map(q=>q.y);return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]};
+  const overlap=(a,b)=>{const p=box(a),q=box(b);return Math.min(p[2],q[2])>Math.max(p[0],q[0])&&Math.min(p[3],q[3])>Math.max(p[1],q[1])};
+  let best=[];
   for(const t of tries){
-    const cards=lattices(findCells(gray,...t)).flatMap(splitCards),s=cards.reduce((a,c)=>a+c.cells.length,0);
-    if(s>score){score=s;best=cards}
-    if(best.length&&score>=best.length*27)break;
+    if(t[2]===cv.THRESH_BINARY&&best.length)break;
+    for(const c of lattices(findCells(gray,...t)).flatMap(splitCards)){
+      const same=best.filter(b=>overlap(b,c));
+      if(same.every(b=>cover(b)<cover(c)))best=[...best.filter(b=>!same.includes(b)),c];
+    }
   }
   const pos=c=>({x:median(c.cells.map(q=>q.x)),y:median(c.cells.map(q=>q.y)),h:median(c.cells.map(q=>q.h))});
   return best.sort((a,b)=>{const p=pos(a),q=pos(b);return Math.abs(p.y-q.y)>1.5*p.h?p.y-q.y:p.x-q.x});
@@ -171,9 +188,9 @@ function findCards(gray){
 
 /* ---------- Lettura di una cartella ---------- */
 const CW=96;
-function straighten(gray,card){ // raddrizza la cartella: ogni casella diventa CW x ch
-  const ch=Math.round(CW*Math.min(2,Math.max(.5,median(card.cells.map(c=>c.h/c.w))))),from=[],to=[];
-  for(const c of card.cells){from.push(c.x,c.y);to.push((c.i+.5)*CW,(c.j+.5)*ch)}
+function straighten(gray,card,shift,down){ // raddrizza la cartella: ogni casella diventa CW x ch
+  const ch=Math.round(CW*Math.min(2,Math.max(.5,median(card.cells.map(c=>c.h/c.w*c.s))))),from=[],to=[];
+  for(const c of card.cells){from.push(c.x,c.y);to.push((c.i-shift+c.s/2)*CW,(c.j-down+.5)*ch)}
   const n=card.cells.length,a=cv.matFromArray(n,1,cv.CV_32FC2,from),b=cv.matFromArray(n,1,cv.CV_32FC2,to),out=new cv.Mat();
   let M=null;
   try{
@@ -184,13 +201,13 @@ function straighten(gray,card){ // raddrizza la cartella: ogni casella diventa C
   }catch(e){out.delete();throw e}
   finally{a.delete();b.delete();if(M)M.delete()}
 }
-function glyphs(cell,single){ // separa le cifre dal fondo; restituisce 0, 1 o 2 maschere già normalizzate
+function glyphs(cell,single,level=.5){ // separa le cifre dal fondo; restituisce i possibili numeri: [{g:[cifre],h,y}]
   const W=cell.cols,H=cell.rows,px=Uint8Array.from(cell.data),sorted=Uint8Array.from(px).sort();
   const at=p=>sorted[Math.min(px.length-1,Math.floor(p*px.length))];
   const mid=at(.5),dark=mid-at(.012),light=at(.988)-mid,inv=light>dark*1.5;
   const contrast=inv?light:dark;
   if(contrast<Math.max(22,mid*.17))return [];
-  const cut=inv?mid+contrast/2:mid-contrast/2;
+  const cut=inv?mid+contrast*level:mid-contrast*level;
   const bw=new cv.Mat(H,W,cv.CV_8UC1),lab=new cv.Mat(),st=new cv.Mat(),ce=new cv.Mat();
   try{
     for(let i=0;i<px.length;i++)bw.data[i]=(inv?px[i]>cut:px[i]<cut)?255:0;
@@ -204,30 +221,37 @@ function glyphs(cell,single){ // separa le cifre dal fondo; restituisce 0, 1 o 2
     parts.sort((a,b)=>a.x-b.x);
     for(let i=0;i+1<parts.length;){ // ricompone le cifre spezzate
       const a=parts[i],b=parts[i+1],ov=Math.min(a.x+a.w,b.x+b.w)-b.x;
-      if(ov>.5*Math.min(a.w,b.w)){
+      const far=Math.max(a.y,b.y)-Math.min(a.y+a.h,b.y+b.h);
+      if(ov>.5*Math.min(a.w,b.w)&&far<H*.14){
         const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
         parts.splice(i,2,{x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y,ids:[...a.ids,...b.ids]});
       }else i++;
     }
-    parts=parts.filter(p=>p.h>=H*.24);
-    const top=Math.max(0,...parts.map(p=>p.h));
-    parts=parts.filter(p=>p.h>=top*.6);
-    if(parts.length>2)parts=parts.sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,2).sort((a,b)=>a.x-b.x);
+    parts=parts.filter(p=>p.h>=H*.2).sort((a,b)=>b.h-a.h).slice(0,8).sort((a,b)=>a.x-b.x);
     const mask=(p,x0,x1)=>{
       const m=new Uint8Array((x1-x0)*p.h);
       for(let y=0;y<p.h;y++)for(let x=x0;x<x1;x++)if(p.ids.includes(lab.data32S[(p.y+y)*W+x]))m[y*(x1-x0)+x-x0]=255;
       return normalize(m,x1-x0,p.h);
     };
-    if(!single&&parts.length===1&&parts[0].w>parts[0].h*.98){ // due cifre che si toccano
-      const p=parts[0];let bestX=0,low=1e9;
-      for(let x=p.x+Math.round(p.w*.3);x<p.x+p.w*.7;x++){
-        let s=0;for(let y=p.y;y<p.y+p.h;y++)if(bw.data[y*W+x])s++;
-        s+=Math.abs(x-p.x-p.w/2)/p.w*p.h*.3;
-        if(s<low){low=s;bestX=x}
+    const out=[],add=(g,h,y,split)=>{if(g.every(Boolean))out.push({g,h,y:y+h/2,split})};
+    for(const p of parts){
+      if(p.w<=p.h*1.3)add([mask(p,p.x,p.x+p.w)],p.h,p.y);
+      if(!single&&p.w>p.h*.98&&p.w<p.h*2.4){ // due cifre che si toccano
+        let bestX=0,low=1e9;
+        for(let x=p.x+Math.round(p.w*.3);x<p.x+p.w*.7;x++){
+          let s=0;for(let y=p.y;y<p.y+p.h;y++)if(bw.data[y*W+x])s++;
+          s+=Math.abs(x-p.x-p.w/2)/p.w*p.h*.3;
+          if(s<low){low=s;bestX=x}
+        }
+        add([mask(p,p.x,bestX),mask(p,bestX,p.x+p.w)],p.h,p.y,true);
       }
-      const two=[mask(p,p.x,bestX),mask(p,bestX,p.x+p.w)].filter(Boolean);two.split=true;return two;
+      for(const q of parts){ // due cifre affiancate, alte uguali e allineate
+        const h=Math.max(p.h,q.h),gap=q.x-p.x-p.w;
+        if(q.x<=p.x||gap>h*.5||gap<-h*.25||Math.min(p.h,q.h)<h*.6||Math.abs(p.y+p.h/2-q.y-q.h/2)>h*.25)continue;
+        add([mask(p,p.x,p.x+p.w),mask(q,q.x,q.x+q.w)],h,Math.min(p.y,q.y));
+      }
     }
-    return parts.map(p=>mask(p,p.x,p.x+p.w)).filter(Boolean);
+    return out;
   }finally{bw.delete();lab.delete();st.delete();ce.delete()}
 }
 function normalize(m,w,h){ // ritaglia la cifra e la centra in 16 x 20, come nell'addestramento
@@ -246,8 +270,7 @@ function normalize(m,w,h){ // ritaglia la cifra e la centra in 16 x 20, come nel
 // Nella tombola la colonna indica la decina: 1–9, 10–19, … 80–90. Aiuta a scegliere fra cifre simili.
 const inColumn=(n,c)=>n===90?c===8:Math.floor(n/10)===c;
 function readNumber(g,col,strict){
-  const p=g.map(digitProbs),off=strict?1e-6:.01;let best=null,top=0,sum=0,fit=0;
-  if(col===0&&strict&&p.length===2)p.splice(Math.max(...p[0])<Math.max(...p[1])?0:1,1);
+  const p=g.p||(g.p=g.map(digitProbs)),off=strict?1e-6:.01;let best=null,top=0,sum=0,fit=0;
   for(let n=1;n<=90;n++){
     if((n>9?2:1)!==p.length)continue;
     const like=p.length===2?p[0][Math.floor(n/10)]*p[1][n%10]:p[0][n],ok=inColumn(n,col),v=like*(ok?1:off)+1e-12;
@@ -256,20 +279,35 @@ function readNumber(g,col,strict){
   }
   return {n:best,sure:top/sum,fit};
 }
+function choose(list,col,strict){ // fra i possibili numeri della casella tiene il più credibile
+  let best=null;
+  for(const k of list){
+    const r={...k,...readNumber(k.g,col,strict)};
+    r.trust=r.fit*(k.split?.5:1)+(k.g.length===2?.02:.01)*r.sure;
+    if(!best||r.trust>best.trust+.02)best=r;
+  }
+  return best;
+}
 function readCard(flat){
-  const ch=flat.rows/3,ix=Math.round(CW*.05),iy=Math.round(ch*.05),seen=[];
+  const ch=flat.rows/3,ix=Math.round(CW*.05),iy=Math.round(ch*.05),spots=[];
   for(let i=0;i<27;i++){
     const r=Math.floor(i/9),c=i%9,roi=flat.roi(new cv.Rect(c*CW+ix,r*ch+iy,CW-2*ix,ch-2*iy)),cell=roi.clone();
     roi.delete();
-    try{const g=glyphs(cell,c===0);if(g.length)seen.push({i,c,r,g,...readNumber(g,c,false)})}finally{cell.delete()}
+    try{const list=[...glyphs(cell,c===0),...glyphs(cell,c===0,.7)]; // seconda soglia: stacca le cifre dai disegni
+      if(list.length)spots.push({i,r,c,list})}finally{cell.delete()}
   }
-  const fit=seen.length?seen.reduce((a,s)=>a+s.fit,0)/seen.length:0;
-  let kept=seen;
-  if(seen.filter(s=>s.fit>.6).length>=9){ // cartella classica: valgono le regole della tombola
-    kept=seen.map(s=>({...s,...readNumber(s.g,s.c,true)}));
-    for(let r=0;r<3;r++){ // mai più di 5 numeri per riga: scarta disegni e macchie
-      const trust=s=>s.fit*(s.g.split?.5:1),row=kept.filter(s=>s.r===r).sort((a,b)=>trust(b)-trust(a)),extra=row.slice(5);
-      if(extra.length&&trust(extra[0])>.6)row[4].check=true; // scelta incerta: da controllare
+  const pick=strict=>spots.map(s=>({i:s.i,r:s.r,c:s.c,...choose(s.list,s.c,strict)}));
+  let kept=pick(false);
+  const good=kept.filter(s=>s.fit>.6),fit=good.reduce((a,s)=>a+s.fit,0)/15;
+  if(good.length>=9){ // cartella classica: valgono le regole della tombola
+    // i numeri sono tutti alti uguali e alla stessa altezza nella casella: il resto è disegno o testo
+    const h=median(good.map(s=>s.h)),y=median(good.map(s=>s.y));
+    for(const s of spots)s.list=s.list.filter(k=>Math.abs(k.h/h-1)<.25&&Math.abs(k.y-y)<ch*.14);
+    for(let k=spots.length;k--;)if(!spots[k].list.length)spots.splice(k,1);
+    kept=pick(true);
+    for(let r=0;r<3;r++){ // mai più di 5 numeri per riga
+      const row=kept.filter(s=>s.r===r).sort((a,b)=>b.trust-a.trust),extra=row.slice(5);
+      if(extra.length&&extra[0].trust>.6)row[4].check=true; // scelta incerta: da controllare
       kept=kept.filter(s=>!extra.includes(s));
     }
   }
@@ -277,15 +315,19 @@ function readCard(flat){
   for(const s of kept){cells[s.i]=s.n;if(s.check||s.sure<.85||s.fit<.5||!inColumn(s.n,s.c))doubt.add(s.i)}
   return {cells,doubt,fit};
 }
-function readAnyWay(gray,card){ // se la foto è capovolta o di lato, prova anche girandola
-  const flat=straighten(gray,card);
-  try{
-    const a=readCard(flat);
-    if(a.fit>.6)return a;
-    const turned=new cv.Mat();
-    try{cv.rotate(flat,turned,cv.ROTATE_180);const b=readCard(turned);return b.fit>a.fit?b:a}finally{turned.delete()}
-  }finally{flat.delete()}
+function readAnyWay(gray,card){ // prova le posizioni possibili e, se serve, la foto capovolta
+  let best=null;
+  const keep=r=>{if(!best||r.fit>best.fit)best=r};
+  for(const down of card.down||[0])for(const shift of card.shifts){
+    const flat=straighten(gray,card,shift,down),turned=new cv.Mat();
+    try{
+      const a=readCard(flat);keep(a);
+      if(a.fit<.6){cv.rotate(flat,turned,cv.ROTATE_180);keep(readCard(turned))}
+    }finally{flat.delete();turned.delete()}
+  }
+  return best;
 }
+const readAll=gray=>findCards(gray).map(c=>readAnyWay(gray,c)).filter(c=>c.fit>.15);
 async function recognize(file,onStep){
   const img=await loadImg(file),scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
@@ -294,11 +336,15 @@ async function recognize(file,onStep){
   try{
     cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray,gray,new cv.Size(3,3),0);
-    const found=findCards(gray),out=[];
-    for(let i=0;i<found.length;i++){
-      out.push(readAnyWay(gray,found[i]));
-      onStep((i+1)/found.length);await yieldUI();
+    let out=readAll(gray);
+    onStep(.6);await yieldUI();
+    const quality=l=>l.reduce((a,c)=>a+c.fit,0);
+    if(!out.length||quality(out)<out.length*.6){ // forse la foto è di lato
+      const side=new cv.Mat();
+      try{cv.rotate(gray,side,cv.ROTATE_90_CLOCKWISE);const alt=readAll(side);if(alt.length&&(!out.length||quality(alt)>quality(out)))out=alt}
+      finally{side.delete()}
     }
+    onStep(1);
     return out;
   }finally{src.delete();gray.delete()}
 }
