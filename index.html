@@ -1,34 +1,601 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tombola – Cartelle</title>
-<script>window.Module=window.Module||{};window.Module.onRuntimeInitialized=()=>{window.__cvReady=true;document.dispatchEvent(new Event('opencv-ready'))};</script>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tombola – Cartelle</title>
+<script>
+window.Module = window.Module || {};
+window.Module.onRuntimeInitialized = () => {
+  window.__cvReady = true;
+  document.dispatchEvent(new Event('opencv-ready'));
+};
+</script>
 <script async src="https://docs.opencv.org/4.10.0/opencv.js" onload="window.__cvLoaded=true" onerror="window.__cvError=true"></script>
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17221b;background:#f3f7f3}*{box-sizing:border-box}body{margin:0}header{background:#17452e;color:#fff;padding:22px max(18px,calc((100% - 1100px)/2))}h1{font-size:24px;margin:0}header p{margin:6px 0 0;color:#d9e8dd}main{max-width:1100px;margin:24px auto;padding:0 16px 50px;display:grid;gap:16px}.panel{background:white;border:1px solid #e0e9e1;border-radius:14px;padding:18px;box-shadow:0 3px 14px #183b2410}h2{font-size:18px;margin:0 0 12px}.muted,.status{color:#64736a;font-size:14px}.upload{padding:18px;border:2px dashed #b9cbbd;border-radius:12px;text-align:center;background:#f9fcf9}button{border:0;border-radius:9px;padding:10px 15px;background:#1f7044;color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:#e8f1eb;color:#1d5635}.danger{background:#fff0ee;color:#a52e20}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}#drawn{font-size:21px;width:110px;padding:10px;border:1px solid #cbd8ce;border-radius:9px}.progress{height:6px;background:#edf2ed;border-radius:5px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:#32975a;transition:width .15s}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}.card{border:1px solid #dfe8e0;border-radius:12px;padding:13px;min-width:0}.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.cardhead button{font-size:12px;padding:7px 10px}.grid,.editgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;background:#d9e3da;padding:4px;border-radius:7px}.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:white;font-size:clamp(11px,2vw,17px);font-weight:700;border-radius:3px}.cell.empty{background:#f1f4f1}.cell.hit{background:#42b968;color:#083b1a;box-shadow:inset 0 0 0 2px #16843b}.editgrid{margin-top:9px;background:transparent;padding:0}.editgrid input{width:100%;min-width:0;text-align:center;padding:5px 0;border:1px solid #ccd8ce;border-radius:4px}.result{padding:12px;border-radius:10px;margin-top:12px;font-weight:650;display:none}.good{background:#e5f6e9;color:#17612d}.bad{background:#fff0ed;color:#9e2c20}.empty-state{text-align:center;color:#718077;padding:22px;border:1px dashed #d4dfd6;border-radius:12px}details{margin-top:10px}summary{cursor:pointer;color:#285d3b;font-weight:650;font-size:14px}@media(max-width:600px){header h1{font-size:21px}.panel{padding:14px}}
-</style></head><body>
-<header><h1>🎱 Tombola – Le mie cartelle</h1><p>Carica le cartelle, registra le estrazioni e individua subito i numeri.</p></header>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17221b;background:#f3f7f3}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#17452e;color:#fff;padding:22px max(18px,calc((100% - 1100px)/2))}
+h1{font-size:24px;margin:0}
+header p{margin:6px 0 0;color:#d9e8dd}
+main{max-width:1100px;margin:24px auto;padding:0 16px 50px;display:grid;gap:16px}
+.panel{background:white;border:1px solid #e0e9e1;border-radius:14px;padding:18px;box-shadow:0 3px 14px #183b2410}
+h2{font-size:18px;margin:0 0 12px}
+.muted,.status{color:#64736a;font-size:14px}
+.upload{padding:18px;border:2px dashed #b9cbbd;border-radius:12px;text-align:center;background:#f9fcf9}
+button{border:0;border-radius:9px;padding:10px 15px;background:#1f7044;color:white;font-weight:650;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#e8f1eb;color:#1d5635}
+.danger{background:#fff0ee;color:#a52e20}
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}
+#drawn{font-size:21px;width:110px;padding:10px;border:1px solid #cbd8ce;border-radius:9px}
+.progress{height:6px;background:#edf2ed;border-radius:5px;overflow:hidden;margin-top:10px}
+.bar{height:100%;width:0;background:#32975a;transition:width .15s}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
+.card{border:1px solid #dfe8e0;border-radius:12px;padding:13px;min-width:0}
+.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.cardhead button{font-size:12px;padding:7px 10px}
+.grid,.editgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;background:#d9e3da;padding:4px;border-radius:7px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:white;font-size:clamp(11px,2vw,17px);font-weight:700;border-radius:3px}
+.cell.empty{background:#f1f4f1}
+.cell.hit{background:#42b968;color:#083b1a;box-shadow:inset 0 0 0 2px #16843b}
+.editgrid{margin-top:9px;background:transparent;padding:0}
+.editgrid input{width:100%;min-width:0;text-align:center;padding:5px 0;border:1px solid #ccd8ce;border-radius:4px}
+.result{padding:12px;border-radius:10px;margin-top:12px;font-weight:650;display:none}
+.good{background:#e5f6e9;color:#17612d}
+.bad{background:#fff0ed;color:#9e2c20}
+.empty-state{text-align:center;color:#718077;padding:22px;border:1px dashed #d4dfd6;border-radius:12px}
+details{margin-top:10px}
+summary{cursor:pointer;color:#285d3b;font-weight:650;font-size:14px}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎱 Tombola – Le mie cartelle</h1>
+  <p>Carica le cartelle, registra le estrazioni e individua subito i numeri.</p>
+</header>
 <main>
-<section class="panel"><h2>1. Carica le cartelle</h2><p class="muted">Seleziona una o più foto. Inquadra ogni cartella dall'alto, con tutta la griglia visibile e ben illuminata.</p><div class="upload"><input id="files" type="file" accept="image/*" capture="environment" multiple><div class="controls"><button id="readBtn" disabled>Leggi le cartelle con OpenCV</button><span class="muted" id="status">Nessuna immagine selezionata</span></div><div class="progress"><div class="bar" id="bar"></div></div></div><p class="muted">Riconoscimento locale tramite OpenCV.js e confronto delle cifre; nessun Tesseract. Dopo la lettura puoi correggere manualmente eventuali numeri.</p></section>
-<section class="panel"><h2>2. Numero estratto</h2><div class="controls" style="justify-content:flex-start"><input id="drawn" type="number" min="1" max="90" placeholder="1–90"><button id="addBtn">Inserisci numero</button><button class="secondary" id="undoBtn" disabled>Annulla ultimo</button><button class="secondary" id="resetBtn">Nuova partita</button></div><div id="result" class="result" role="status" aria-live="polite"></div><p class="muted" id="calledList">Numeri estratti: nessuno</p></section>
-<section class="panel"><h2>3. Le tue cartelle <span class="muted" id="count"></span></h2><div id="cards" class="cards"><div class="empty-state">Non hai ancora caricato cartelle.</div></div></section>
+  <section class="panel">
+    <h2>1. Carica le cartelle</h2>
+    <p class="muted">Seleziona una o più foto. Inquadra ogni cartella dall'alto, con tutta la griglia visibile e ben illuminata.</p>
+    <div class="upload">
+      <input id="files" type="file" accept="image/*" multiple>
+      <div class="controls">
+        <button id="readBtn" disabled>Leggi le cartelle con OpenCV</button>
+        <button id="addEmptyBtn" class="secondary" type="button">+ Cartella manuale</button>
+        <span class="muted" id="status">Nessuna immagine selezionata</span>
+      </div>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+    </div>
+    <p class="muted">Riconoscimento locale tramite OpenCV.js e confronto delle cifre. Dopo la lettura puoi correggere manualmente eventuali numeri.</p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Numero estratto</h2>
+    <div class="controls" style="justify-content:flex-start">
+      <input id="drawn" type="number" min="1" max="90" placeholder="1–90">
+      <button id="addBtn">Inserisci numero</button>
+      <button class="secondary" id="undoBtn" disabled>Annulla ultimo</button>
+      <button class="secondary" id="resetBtn">Nuova partita</button>
+    </div>
+    <div id="result" class="result" role="status" aria-live="polite"></div>
+    <p class="muted" id="calledList">Numeri estratti: nessuno</p>
+  </section>
+
+  <section class="panel">
+    <h2>3. Le tue cartelle <span class="muted" id="count"></span></h2>
+    <div id="cards" class="cards"><div class="empty-state">Non hai ancora caricato cartelle.</div></div>
+  </section>
 </main>
+
 <script>
 'use strict';
-const $=id=>document.getElementById(id),filesEl=$('files'),readBtn=$('readBtn'),statusEl=$('status'),bar=$('bar'),cardsEl=$('cards'),resultEl=$('result'),drawnEl=$('drawn');
-let cards=[],called=[],nextId=1,templates=null,busy=false;
-const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
-filesEl.addEventListener('change',()=>{readBtn.disabled=!filesEl.files.length||busy;statusEl.textContent=filesEl.files.length?`${filesEl.files.length} foto selezionata/e.`:'Nessuna immagine selezionata';bar.style.width='0%'});
-function showResult(ok,msg){resultEl.className='result '+(ok?'good':'bad');resultEl.textContent=msg;resultEl.style.display='block'}
-function render(){ $('count').textContent=cards.length?`(${cards.length})`:'';if(!cards.length){cardsEl.innerHTML='<div class="empty-state">Non hai ancora caricato cartelle.</div>';return}cardsEl.innerHTML='';for(const card of cards){const wrap=document.createElement('article');wrap.className='card';const head=document.createElement('div');head.className='cardhead';const name=document.createElement('strong');name.textContent=`Cartella ${card.id}`;const del=document.createElement('button');del.className='danger';del.textContent='Rimuovi';del.onclick=()=>{cards=cards.filter(x=>x.id!==card.id);render()};head.append(name,del);wrap.append(head);const grid=document.createElement('div');grid.className='grid';for(let i=0;i<27;i++){const n=card.cells[i],cell=document.createElement('div');cell.className='cell'+(n?'':' empty')+(n&&called.includes(n)?' hit':'');cell.textContent=n||'';grid.append(cell)}wrap.append(grid);const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Verifica / correggi i numeri';details.append(summary);const hint=document.createElement('p');hint.className='muted';hint.textContent='Griglia 3 × 9: lascia vuote le caselle senza numero.';details.append(hint);const edit=document.createElement('div');edit.className='editgrid';card.cells.forEach((n,i)=>{const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=90;inp.value=n||'';inp.setAttribute('aria-label',`Riga ${Math.floor(i/9)+1}, colonna ${i%9+1}`);inp.onchange=()=>{const v=inp.value===''?null:Number(inp.value);if(v!==null&&(!Number.isInteger(v)||v<1||v>90)){alert('Inserisci un numero da 1 a 90');inp.value=card.cells[i]||'';return}card.cells[i]=v;render()};edit.append(inp)});details.append(edit);wrap.append(details);const note=document.createElement('p');note.className='muted';note.textContent=card.sourceName;wrap.append(note);cardsEl.append(wrap)}}
-function updateCalled(){$('calledList').textContent=called.length?`Numeri estratti (${called.length}): ${called.join(', ')}`:'Numeri estratti: nessuno';$('undoBtn').disabled=!called.length;render()}
-function addNumber(){const n=Number(drawnEl.value);if(!Number.isInteger(n)||n<1||n>90){showResult(false,'Inserisci un numero valido da 1 a 90.');return}if(called.includes(n)){showResult(false,`Il ${n} è già stato estratto.`);return}called.push(n);const found=cards.filter(c=>c.cells.includes(n));showResult(!!found.length,found.length?`🎉 Numero ${n}: presente in ${found.length} cartella/e — ${found.map(c=>'Cartella '+c.id).join(', ')}.`:`Il numero ${n} non si trova in nessuna cartella.`);drawnEl.value='';updateCalled()}
-$('addBtn').onclick=addNumber;drawnEl.addEventListener('keydown',e=>{if(e.key==='Enter')addNumber()});$('undoBtn').onclick=()=>{called.pop();resultEl.style.display='none';updateCalled()};$('resetBtn').onclick=()=>{if(confirm('Cancellare i numeri estratti e iniziare una nuova partita?')){called=[];resultEl.style.display='none';updateCalled()}};
-async function waitForCV(){const start=Date.now();while(Date.now()-start<60000){if(window.__cvError)throw Error('Download OpenCV.js non riuscito.');let cvx=window.cv;if(cvx&&typeof cvx.then==='function'){cvx=await cvx;window.cv=cvx}if(cvx&&cvx.Mat&&cvx.imread&&cvx.cvtColor)return cvx;await yieldUI()}throw Error(window.__cvLoaded?'OpenCV.js scaricato, ma WebAssembly non pronto dopo 60 secondi.':'OpenCV.js non caricato: controlla la connessione/CDN.')}
-function loadImg(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Impossibile aprire '+file.name))};img.src=url})}
-function detectGrid(src,cv){const gray=new cv.Mat(),bw=new cv.Mat(),hor=new cv.Mat(),ver=new cv.Mat(),mix=new cv.Mat(),hier=new cv.Mat(),contours=new cv.MatVector();let hk,vk,dk;try{cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.adaptiveThreshold(gray,bw,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,31,9);hk=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(Math.max(15,Math.round(src.cols/25)),1));vk=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(1,Math.max(15,Math.round(src.rows/12))));cv.morphologyEx(bw,hor,cv.MORPH_OPEN,hk);cv.morphologyEx(bw,ver,cv.MORPH_OPEN,vk);cv.bitwise_or(hor,ver,mix);dk=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(3,3));cv.dilate(mix,mix,dk);cv.findContours(mix,contours,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);let best=null,scoreBest=0;for(let i=0;i<contours.size();i++){const c=contours.get(i),r=cv.boundingRect(c),ratio=r.width/Math.max(1,r.height),area=r.width*r.height;if(ratio>2.0&&ratio<3.8&&r.width>src.cols*.35&&r.height>src.rows*.12){const score=area/(1+Math.abs(ratio-3));if(score>scoreBest){scoreBest=score;best={x:r.x,y:r.y,w:r.width,h:r.height}}}c.delete()}return best}finally{gray.delete();bw.delete();hor.delete();ver.delete();mix.delete();hier.delete();contours.delete();if(hk)hk.delete();if(vk)vk.delete();if(dk)dk.delete()}}
-async function prepareGrid(file,cv){const img=await loadImg(file);await yieldUI();const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,canvas.width,canvas.height);let src=cv.imread(canvas),roi=null,norm=null;try{statusEl.textContent=`OpenCV: ricerca della griglia in ${file.name}…`;await yieldUI();const b=detectGrid(src,cv);if(!b)throw Error('Griglia non individuata in '+file.name+'. Usa una foto frontale con tutta la cartella visibile.');const padX=Math.round(b.w*.008),padY=Math.round(b.h*.015),x=Math.max(0,b.x+padX),y=Math.max(0,b.y+padY),w=Math.min(src.cols-x,b.w-2*padX),h=Math.min(src.rows-y,b.h-2*padY);roi=src.roi(new cv.Rect(x,y,w,h));norm=new cv.Mat();cv.resize(roi,norm,new cv.Size(900,300),0,0,cv.INTER_AREA);const out=document.createElement('canvas');cv.imshow(out,norm);return out}finally{src.delete();if(roi)roi.delete();if(norm)norm.delete()}}
-async function makeTemplates(cv){if(templates)return templates;templates=[];for(let n=1;n<=90;n++){const c=document.createElement('canvas');c.width=80;c.height=80;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,80,80);ctx.fillStyle='black';ctx.font=`bold ${n<10?58:48}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),40,41);const m=cv.imread(c),g=new cv.Mat(),bw=new cv.Mat();cv.cvtColor(m,g,cv.COLOR_RGBA2GRAY);cv.threshold(g,bw,180,255,cv.THRESH_BINARY_INV);const pts=cv.findNonZero(bw),rect=pts?cv.boundingRect(pts):new cv.Rect(0,0,1,1);if(pts)pts.delete();const cut=bw.roi(rect),scaled=new cv.Mat();cv.resize(cut,scaled,new cv.Size(48,48));templates.push({n,mat:scaled});m.delete();g.delete();bw.delete();cut.delete();if(n%5===0){statusEl.textContent=`Preparo i modelli OpenCV: ${n}/90`;await yieldUI()}}return templates}
-function recognizeCell(cell,cv,model){const gray=new cv.Mat(),bw=new cv.Mat();cv.cvtColor(cell,gray,cv.COLOR_RGBA2GRAY);cv.threshold(gray,bw,0,255,cv.THRESH_BINARY_INV+cv.THRESH_OTSU);const inset=bw.roi(new cv.Rect(3,3,Math.max(1,bw.cols-6),Math.max(1,bw.rows-6))),pts=cv.findNonZero(inset);gray.delete();bw.delete();if(!pts){inset.delete();return null}const rect=cv.boundingRect(pts);pts.delete();if(rect.width<4||rect.height<7){inset.delete();return null}const glyph=inset.roi(rect),scaled=new cv.Mat(),sq=new cv.Mat(48,48,cv.CV_8UC1,new cv.Scalar(0)),factor=Math.min(40/rect.width,40/rect.height),ww=Math.max(1,Math.round(rect.width*factor)),hh=Math.max(1,Math.round(rect.height*factor));cv.resize(glyph,scaled,new cv.Size(ww,hh));const dst=sq.roi(new cv.Rect(Math.floor((48-ww)/2),Math.floor((48-hh)/2),ww,hh));scaled.copyTo(dst);inset.delete();glyph.delete();scaled.delete();dst.delete();try{let best=null,bestScore=-1;for(const t of model){const res=new cv.Mat();cv.matchTemplate(sq,t.mat,res,cv.TM_CCOEFF_NORMED);const score=res.doubleAt(0,0);res.delete();if(score>bestScore){bestScore=score;best=t.n}}return bestScore>=.43?best:null}finally{sq.delete()}}
-async function recognize(file,cv,index,total){const grid=await prepareGrid(file,cv),model=await makeTemplates(cv),full=cv.imread(grid),cells=Array(27).fill(null);try{for(let i=0;i<27;i++){const r=Math.floor(i/9),c=i%9,x=Math.round(c*full.cols/9),y=Math.round(r*full.rows/3),w=Math.round((c+1)*full.cols/9)-x,h=Math.round((r+1)*full.rows/3)-y,cell=full.roi(new cv.Rect(x,y,w,h));try{cells[i]=recognizeCell(cell,cv,model)}finally{cell.delete()}statusEl.textContent=`${file.name}: analisi casella ${i+1}/27`;bar.style.width=`${((index+(i+1)/27)/total)*100}%`;await yieldUI()}return cells}finally{full.delete()}}
-readBtn.onclick=async()=>{if(busy)return;const selected=[...filesEl.files];if(!selected.length)return;busy=true;readBtn.disabled=true;bar.style.width='0%';try{statusEl.textContent='Caricamento OpenCV.js e WebAssembly…';await yieldUI();const cv=await waitForCV();for(let i=0;i<selected.length;i++){statusEl.textContent=`Analisi ${selected[i].name} (${i+1}/${selected.length})…`;await yieldUI();const cells=await recognize(selected[i],cv,i,selected.length);cards.push({id:nextId++,cells,sourceName:selected[i].name});render()}bar.style.width='100%';statusEl.textContent=`Completato: ${selected.length} cartella/e lette. Controlla e correggi i numeri riconosciuti.`}catch(e){console.error(e);statusEl.textContent='Errore: '+(e.message||e);alert('Elaborazione non completata: '+(e.message||e))}finally{busy=false;readBtn.disabled=!filesEl.files.length}}
-render();updateCalled();
-</script></body></html>
+const $ = id => document.getElementById(id);
+const filesEl = $('files'), readBtn = $('readBtn'), statusEl = $('status');
+const bar = $('bar'), cardsEl = $('cards'), resultEl = $('result'), drawnEl = $('drawn');
+
+let cards = [], called = [], nextId = 1, templates = null, busy = false;
+let cvInstance = null, cvInitError = null, cvHooked = false;
+const yieldUI = () => new Promise(resolve => setTimeout(resolve, 0));
+
+filesEl.addEventListener('change', () => {
+  readBtn.disabled = !filesEl.files.length || busy;
+  statusEl.textContent = filesEl.files.length
+    ? `${filesEl.files.length} foto selezionata/e.`
+    : 'Nessuna immagine selezionata';
+  bar.style.width = '0%';
+});
+
+$('addEmptyBtn').onclick = () => {
+  cards.push({ id: nextId++, cells: Array(27).fill(null), sourceName: 'Inserimento manuale' });
+  render();
+};
+
+function showResult(ok, msg) {
+  resultEl.className = 'result ' + (ok ? 'good' : 'bad');
+  resultEl.textContent = msg;
+  resultEl.style.display = 'block';
+}
+
+function render() {
+  $('count').textContent = cards.length ? `(${cards.length})` : '';
+  if (!cards.length) {
+    cardsEl.innerHTML = '<div class="empty-state">Non hai ancora caricato cartelle.</div>';
+    return;
+  }
+  cardsEl.innerHTML = '';
+  for (const card of cards) {
+    const wrap = document.createElement('article');
+    wrap.className = 'card';
+
+    const head = document.createElement('div');
+    head.className = 'cardhead';
+    const name = document.createElement('strong');
+    name.textContent = `Cartella ${card.id}`;
+    const del = document.createElement('button');
+    del.className = 'danger';
+    del.textContent = 'Rimuovi';
+    del.onclick = () => { cards = cards.filter(x => x.id !== card.id); render(); };
+    head.append(name, del);
+    wrap.append(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (let i = 0; i < 27; i++) {
+      const n = card.cells[i];
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (n ? '' : ' empty') + (n && called.includes(n) ? ' hit' : '');
+      cell.textContent = n || '';
+      grid.append(cell);
+    }
+    wrap.append(grid);
+
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Verifica / correggi i numeri';
+    details.append(summary);
+
+    const hint = document.createElement('p');
+    hint.className = 'muted';
+    hint.textContent = 'Griglia 3 × 9: lascia vuote le caselle senza numero.';
+    details.append(hint);
+
+    const edit = document.createElement('div');
+    edit.className = 'editgrid';
+    card.cells.forEach((n, i) => {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = 1;
+      inp.max = 90;
+      inp.value = n || '';
+      inp.setAttribute('aria-label', `Riga ${Math.floor(i / 9) + 1}, colonna ${i % 9 + 1}`);
+      inp.onchange = () => {
+        const v = inp.value === '' ? null : Number(inp.value);
+        if (v !== null && (!Number.isInteger(v) || v < 1 || v > 90)) {
+          alert('Inserisci un numero da 1 a 90');
+          inp.value = card.cells[i] || '';
+          return;
+        }
+        card.cells[i] = v;
+        render();
+      };
+      edit.append(inp);
+    });
+    details.append(edit);
+    wrap.append(details);
+
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = card.sourceName;
+    wrap.append(note);
+    cardsEl.append(wrap);
+  }
+}
+
+function updateCalled() {
+  $('calledList').textContent = called.length
+    ? `Numeri estratti (${called.length}): ${called.join(', ')}`
+    : 'Numeri estratti: nessuno';
+  $('undoBtn').disabled = !called.length;
+  render();
+}
+
+function addNumber() {
+  const n = Number(drawnEl.value);
+  if (!Number.isInteger(n) || n < 1 || n > 90) {
+    showResult(false, 'Inserisci un numero valido da 1 a 90.');
+    return;
+  }
+  if (called.includes(n)) {
+    showResult(false, `Il ${n} è già stato estratto.`);
+    return;
+  }
+  called.push(n);
+  const found = cards.filter(c => c.cells.includes(n));
+  showResult(
+    !!found.length,
+    found.length
+      ? `🎉 Numero ${n}: presente in ${found.length} cartella/e — ${found.map(c => 'Cartella ' + c.id).join(', ')}.`
+      : `Il numero ${n} non si trova in nessuna cartella.`
+  );
+  drawnEl.value = '';
+  updateCalled();
+}
+
+$('addBtn').onclick = addNumber;
+drawnEl.addEventListener('keydown', e => { if (e.key === 'Enter') addNumber(); });
+$('undoBtn').onclick = () => { called.pop(); resultEl.style.display = 'none'; updateCalled(); };
+$('resetBtn').onclick = () => {
+  if (confirm('Cancellare i numeri estratti e iniziare una nuova partita?')) {
+    called = [];
+    resultEl.style.display = 'none';
+    updateCalled();
+  }
+};
+
+function resolveCVInstance() {
+  if (cvInstance && cvInstance.Mat) return cvInstance;
+
+  for (const c of [window.cv, window.Module]) {
+    if (c && typeof c === 'object' && c.Mat && c.imread && c.cvtColor) {
+      cvInstance = c;
+      window.__cvReady = true;
+      return cvInstance;
+    }
+  }
+
+  const cvx = window.cv;
+  if (!cvHooked && cvx) {
+    if (typeof cvx.then === 'function') {
+      cvHooked = true;
+      cvx.then(
+        inst => {
+          if (inst && inst.Mat) {
+            cvInstance = inst;
+            window.__cvReady = true;
+          } else if (window.cv && window.cv.Mat) {
+            cvInstance = window.cv;
+            window.__cvReady = true;
+          }
+        },
+        err => { cvInitError = err || Error('Errore inizializzazione OpenCV.js'); }
+      );
+    } else if (typeof cvx === 'function') {
+      cvHooked = true;
+      try {
+        const maybe = cvx(window.Module || {});
+        if (maybe && typeof maybe.then === 'function') {
+          maybe.then(
+            inst => { if (inst && inst.Mat) { cvInstance = inst; window.__cvReady = true; } },
+            err => { cvInitError = err || Error('Errore inizializzazione OpenCV.js'); }
+          );
+        } else if (maybe && maybe.Mat) {
+          cvInstance = maybe;
+          window.__cvReady = true;
+        }
+      } catch (err) {
+        cvInitError = err;
+      }
+    } else if (typeof cvx === 'object') {
+      cvHooked = true;
+      const prev = cvx.onRuntimeInitialized;
+      cvx.onRuntimeInitialized = () => {
+        if (typeof prev === 'function') prev();
+        if (cvx.Mat) {
+          cvInstance = cvx;
+          window.__cvReady = true;
+        }
+      };
+    }
+  }
+  return null;
+}
+
+async function waitForCV() {
+  const start = Date.now();
+  while (Date.now() - start < 45000) {
+    if (window.__cvError) {
+      throw Error('Download di OpenCV.js fallito (rete, CDN o blocco contenuti).');
+    }
+    if (cvInitError) throw cvInitError;
+
+    const ready = resolveCVInstance();
+    if (ready) return { cv: ready };
+
+    const sec = Math.floor((Date.now() - start) / 1000);
+    const fase = window.__cvLoaded ? 'inizializzazione WebAssembly' : 'download opencv.js';
+    statusEl.textContent = `Caricamento OpenCV (${fase})… ${sec}s`;
+    await new Promise(r => setTimeout(r, 150));
+  }
+  throw Error(
+    window.__cvLoaded
+      ? 'OpenCV.js scaricato, ma WebAssembly non pronto dopo 45s. Controlla la Console (F12).'
+      : 'Download di OpenCV.js non completato dopo 45s (controlla rete/firewall o Network in F12).'
+  );
+}
+
+function loadImg(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(Error('Impossibile aprire ' + file.name)); };
+    img.src = url;
+  });
+}
+
+function nonZeroBounds(binMat, margin = 0) {
+  const rows = binMat.rows, cols = binMat.cols;
+  const x0 = Math.min(margin, cols), x1 = Math.max(x0, cols - margin);
+  const y0 = Math.min(margin, rows), y1 = Math.max(y0, rows - margin);
+  let minX = x1, minY = y1, maxX = -1, maxY = -1;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      if (binMat.ucharAt(y, x) > 0) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX) return null;
+  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+}
+
+function normalizeGlyph(binMat, rect, cv) {
+  const glyph = binMat.roi(new cv.Rect(rect.x, rect.y, rect.width, rect.height));
+  const scaled = new cv.Mat();
+  const sq = new cv.Mat(48, 48, cv.CV_8UC1, new cv.Scalar(0));
+  let dst = null;
+  try {
+    const factor = Math.min(38 / rect.width, 38 / rect.height);
+    const ww = Math.max(1, Math.round(rect.width * factor));
+    const hh = Math.max(1, Math.round(rect.height * factor));
+    cv.resize(glyph, scaled, new cv.Size(ww, hh), 0, 0, cv.INTER_AREA);
+    dst = sq.roi(new cv.Rect(Math.floor((48 - ww) / 2), Math.floor((48 - hh) / 2), ww, hh));
+    scaled.copyTo(dst);
+    return sq;
+  } catch (e) {
+    sq.delete();
+    throw e;
+  } finally {
+    glyph.delete();
+    scaled.delete();
+    if (dst) dst.delete();
+  }
+}
+
+function detectGrid(src, cv) {
+  const gray = new cv.Mat(), bw = new cv.Mat(), hor = new cv.Mat(), ver = new cv.Mat();
+  const mix = new cv.Mat(), hier = new cv.Mat(), contours = new cv.MatVector();
+  let hk, vk, dk;
+  try {
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    cv.adaptiveThreshold(gray, bw, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 31, 9);
+    hk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(Math.max(15, Math.round(src.cols / 25)), 1));
+    vk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(1, Math.max(15, Math.round(src.rows / 12))));
+    cv.morphologyEx(bw, hor, cv.MORPH_OPEN, hk);
+    cv.morphologyEx(bw, ver, cv.MORPH_OPEN, vk);
+    cv.bitwise_or(hor, ver, mix);
+    dk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+    cv.dilate(mix, mix, dk);
+    cv.findContours(mix, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    let best = null, scoreBest = 0;
+    for (let i = 0; i < contours.size(); i++) {
+      const c = contours.get(i);
+      const r = cv.boundingRect(c);
+      const ratio = r.width / Math.max(1, r.height);
+      const area = r.width * r.height;
+      if (ratio > 1.4 && ratio < 4.2 && r.width > src.cols * 0.3 && r.height > src.rows * 0.12) {
+        const score = area / (1 + Math.abs(ratio - 2.8));
+        if (score > scoreBest) {
+          scoreBest = score;
+          best = { x: r.x, y: r.y, w: r.width, h: r.height };
+        }
+      }
+      c.delete();
+    }
+    return best;
+  } finally {
+    gray.delete(); bw.delete(); hor.delete(); ver.delete();
+    mix.delete(); hier.delete(); contours.delete();
+    if (hk) hk.delete();
+    if (vk) vk.delete();
+    if (dk) dk.delete();
+  }
+}
+
+async function prepareGrid(file, cv) {
+  const img = await loadImg(file);
+  await yieldUI();
+  const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  canvas.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  const src = cv.imread(canvas);
+  let roi = null, norm = null;
+  try {
+    statusEl.textContent = `OpenCV: ricerca della griglia in ${file.name}…`;
+    await yieldUI();
+    const b = detectGrid(src, cv);
+    if (!b) throw Error('Griglia non individuata in ' + file.name + '. Usa una foto frontale con tutta la cartella visibile.');
+
+    const padX = Math.round(b.w * 0.008), padY = Math.round(b.h * 0.015);
+    const x = Math.max(0, b.x + padX), y = Math.max(0, b.y + padY);
+    const w = Math.min(src.cols - x, b.w - 2 * padX), h = Math.min(src.rows - y, b.h - 2 * padY);
+    roi = src.roi(new cv.Rect(x, y, w, h));
+    norm = new cv.Mat();
+    cv.resize(roi, norm, new cv.Size(900, 300), 0, 0, cv.INTER_AREA);
+
+    const out = document.createElement('canvas');
+    cv.imshow(out, norm);
+    return out;
+  } finally {
+    src.delete();
+    if (roi) roi.delete();
+    if (norm) norm.delete();
+  }
+}
+
+async function makeTemplates(cv) {
+  if (templates && templates.length === 90) return templates;
+  const built = [];
+  for (let n = 1; n <= 90; n++) {
+    const c = document.createElement('canvas');
+    c.width = 80; c.height = 80;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 80, 80);
+    ctx.fillStyle = 'black';
+    ctx.font = `bold ${n < 10 ? 56 : 46}px Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), 40, 41);
+
+    const m = cv.imread(c), g = new cv.Mat(), bw = new cv.Mat();
+    try {
+      cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY);
+      cv.threshold(g, bw, 180, 255, cv.THRESH_BINARY_INV);
+      const rect = nonZeroBounds(bw, 0);
+      if (rect) built.push({ n, mat: normalizeGlyph(bw, rect, cv) });
+    } finally {
+      m.delete(); g.delete(); bw.delete();
+    }
+    if (n % 10 === 0) {
+      statusEl.textContent = `Preparo i modelli OpenCV: ${n}/90`;
+      await yieldUI();
+    }
+  }
+  templates = built;
+  return templates;
+}
+
+function recognizeCell(cell, colIndex, cv, model) {
+  const mx = Math.round(cell.cols * 0.10), my = Math.round(cell.rows * 0.10);
+  const inner = cell.roi(new cv.Rect(mx, my, Math.max(1, cell.cols - 2 * mx), Math.max(1, cell.rows - 2 * my)));
+  const gray = new cv.Mat(), bw = new cv.Mat(), mean = new cv.Mat(), stddev = new cv.Mat();
+  const bwCopy = new cv.Mat(), contours = new cv.MatVector(), hier = new cv.Mat();
+  let sq = null;
+
+  try {
+    cv.cvtColor(inner, gray, cv.COLOR_RGBA2GRAY);
+    cv.meanStdDev(gray, mean, stddev);
+    if (stddev.data64F[0] < 18) return null;
+
+    cv.threshold(gray, bw, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU);
+    bw.copyTo(bwCopy);
+    cv.findContours(bwCopy, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    let minX = bw.cols, minY = bw.rows, maxX = -1, maxY = -1;
+    for (let i = 0; i < contours.size(); i++) {
+      const cnt = contours.get(i);
+      const r = cv.boundingRect(cnt);
+      const area = cv.contourArea(cnt);
+      cnt.delete();
+      if (area < 25) continue;
+      if (r.height < bw.rows * 0.18 || r.height > bw.rows * 0.92) continue;
+      if (r.width > bw.cols * 0.92) continue;
+      if (r.x < minX) minX = r.x;
+      if (r.y < minY) minY = r.y;
+      if (r.x + r.width > maxX) maxX = r.x + r.width;
+      if (r.y + r.height > maxY) maxY = r.y + r.height;
+    }
+
+    if (maxX <= minX || maxY <= minY) return null;
+    const rx = Math.max(0, minX);
+    const ry = Math.max(0, minY);
+    const rw = Math.min(bw.cols, maxX) - rx;
+    const rh = Math.min(bw.rows, maxY) - ry;
+    if (rw < 6 || rh < 12) return null;
+
+    sq = normalizeGlyph(bw, { x: rx, y: ry, width: rw, height: rh }, cv);
+
+    const minN = colIndex === 0 ? 1 : colIndex * 10;
+    const maxN = colIndex === 0 ? 9 : (colIndex === 8 ? 90 : colIndex * 10 + 9);
+
+    let best = null, bestScore = -1;
+    for (const t of model) {
+      if (t.n < minN || t.n > maxN) continue;
+      const res = new cv.Mat();
+      cv.matchTemplate(sq, t.mat, res, cv.TM_CCOEFF_NORMED);
+      const score = res.data32F[0];
+      res.delete();
+      if (score > bestScore) {
+        bestScore = score;
+        best = t.n;
+      }
+    }
+    return bestScore >= 0.42 ? best : null;
+  } finally {
+    inner.delete(); gray.delete(); bw.delete(); mean.delete(); stddev.delete();
+    bwCopy.delete(); contours.delete(); hier.delete();
+    if (sq) sq.delete();
+  }
+}
+
+async function recognize(file, cv, index, total) {
+  const grid = await prepareGrid(file, cv);
+  const model = await makeTemplates(cv);
+  const full = cv.imread(grid);
+  const cells = Array(27).fill(null);
+  try {
+    for (let i = 0; i < 27; i++) {
+      const r = Math.floor(i / 9), c = i % 9;
+      const x = Math.round(c * full.cols / 9);
+      const y = Math.round(r * full.rows / 3);
+      const w = Math.round((c + 1) * full.cols / 9) - x;
+      const h = Math.round((r + 1) * full.rows / 3) - y;
+      const cell = full.roi(new cv.Rect(x, y, w, h));
+      try {
+        cells[i] = recognizeCell(cell, c, cv, model);
+      } finally {
+        cell.delete();
+      }
+      statusEl.textContent = `${file.name}: analisi casella ${i + 1}/27`;
+      bar.style.width = `${((index + (i + 1) / 27) / total) * 100}%`;
+      await yieldUI();
+    }
+    return cells;
+  } finally {
+    full.delete();
+  }
+}
+
+readBtn.onclick = async () => {
+  if (busy) return;
+  const selected = [...filesEl.files];
+  if (!selected.length) return;
+  busy = true;
+  readBtn.disabled = true;
+  bar.style.width = '0%';
+  try {
+    statusEl.textContent = 'Caricamento OpenCV.js e WebAssembly…';
+    await yieldUI();
+    const { cv } = await waitForCV();
+    for (let i = 0; i < selected.length; i++) {
+      statusEl.textContent = `Analisi ${selected[i].name} (${i + 1}/${selected.length})…`;
+      await yieldUI();
+      const cells = await recognize(selected[i], cv, i, selected.length);
+      cards.push({ id: nextId++, cells, sourceName: selected[i].name });
+      render();
+    }
+    bar.style.width = '100%';
+    statusEl.textContent = `Completato: ${selected.length} cartella/e lette. Controlla e correggi i numeri riconosciuti.`;
+  } catch (e) {
+    console.error(e);
+    statusEl.textContent = 'Errore: ' + (e.message || e);
+    alert('Elaborazione non completata: ' + (e.message || e));
+  } finally {
+    busy = false;
+    readBtn.disabled = !filesEl.files.length;
+  }
+};
+
+render();
+updateCalled();
+</script>
+</body>
+</html>
