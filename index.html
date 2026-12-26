@@ -1,601 +1,336 @@
 <!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tombola – Cartelle</title>
-<script>
-window.Module = window.Module || {};
-window.Module.onRuntimeInitialized = () => {
-  window.__cvReady = true;
-  document.dispatchEvent(new Event('opencv-ready'));
-};
-</script>
-<script async src="https://docs.opencv.org/4.10.0/opencv.js" onload="window.__cvLoaded=true" onerror="window.__cvError=true"></script>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tombola – Cartelle</title>
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17221b;background:#f3f7f3}
-*{box-sizing:border-box}
-body{margin:0}
-header{background:#17452e;color:#fff;padding:22px max(18px,calc((100% - 1100px)/2))}
-h1{font-size:24px;margin:0}
-header p{margin:6px 0 0;color:#d9e8dd}
-main{max-width:1100px;margin:24px auto;padding:0 16px 50px;display:grid;gap:16px}
-.panel{background:white;border:1px solid #e0e9e1;border-radius:14px;padding:18px;box-shadow:0 3px 14px #183b2410}
-h2{font-size:18px;margin:0 0 12px}
-.muted,.status{color:#64736a;font-size:14px}
-.upload{padding:18px;border:2px dashed #b9cbbd;border-radius:12px;text-align:center;background:#f9fcf9}
-button{border:0;border-radius:9px;padding:10px 15px;background:#1f7044;color:white;font-weight:650;cursor:pointer}
-button:disabled{opacity:.5;cursor:wait}
-.secondary{background:#e8f1eb;color:#1d5635}
-.danger{background:#fff0ee;color:#a52e20}
-.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}
-#drawn{font-size:21px;width:110px;padding:10px;border:1px solid #cbd8ce;border-radius:9px}
-.progress{height:6px;background:#edf2ed;border-radius:5px;overflow:hidden;margin-top:10px}
-.bar{height:100%;width:0;background:#32975a;transition:width .15s}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
-.card{border:1px solid #dfe8e0;border-radius:12px;padding:13px;min-width:0}
-.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
-.cardhead button{font-size:12px;padding:7px 10px}
-.grid,.editgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;background:#d9e3da;padding:4px;border-radius:7px}
-.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:white;font-size:clamp(11px,2vw,17px);font-weight:700;border-radius:3px}
-.cell.empty{background:#f1f4f1}
-.cell.hit{background:#42b968;color:#083b1a;box-shadow:inset 0 0 0 2px #16843b}
-.editgrid{margin-top:9px;background:transparent;padding:0}
-.editgrid input{width:100%;min-width:0;text-align:center;padding:5px 0;border:1px solid #ccd8ce;border-radius:4px}
-.result{padding:12px;border-radius:10px;margin-top:12px;font-weight:650;display:none}
-.good{background:#e5f6e9;color:#17612d}
-.bad{background:#fff0ed;color:#9e2c20}
-.empty-state{text-align:center;color:#718077;padding:22px;border:1px dashed #d4dfd6;border-radius:12px}
-details{margin-top:10px}
-summary{cursor:pointer;color:#285d3b;font-weight:650;font-size:14px}
-@media(max-width:600px){header h1{font-size:21px}.panel{padding:14px}}
-</style>
-</head>
-<body>
-<header>
-  <h1>🎱 Tombola – Le mie cartelle</h1>
-  <p>Carica le cartelle, registra le estrazioni e individua subito i numeri.</p>
-</header>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17221b;background:#f3f7f3}*{box-sizing:border-box}body{margin:0}header{background:#17452e;color:#fff;padding:22px max(18px,calc((100% - 1100px)/2))}h1{font-size:24px;margin:0}header p{margin:6px 0 0;color:#d9e8dd}main{max-width:1100px;margin:24px auto;padding:0 16px 50px;display:grid;gap:16px}.panel{background:white;border:1px solid #e0e9e1;border-radius:14px;padding:18px;box-shadow:0 3px 14px #183b2410}h2{font-size:18px;margin:0 0 12px}.muted,.status{color:#64736a;font-size:14px}.upload{padding:18px;border:2px dashed #b9cbbd;border-radius:12px;text-align:center;background:#f9fcf9}button{border:0;border-radius:9px;padding:10px 15px;background:#1f7044;color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:#e8f1eb;color:#1d5635}.danger{background:#fff0ee;color:#a52e20}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}#drawn{font-size:21px;width:110px;padding:10px;border:1px solid #cbd8ce;border-radius:9px}.progress{height:6px;background:#edf2ed;border-radius:5px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:#32975a;transition:width .15s}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}.card{border:1px solid #dfe8e0;border-radius:12px;padding:13px;min-width:0}.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.cardhead button{font-size:12px;padding:7px 10px}.grid,.editgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;background:#d9e3da;padding:4px;border-radius:7px}.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:white;font-size:clamp(11px,2vw,17px);font-weight:700;border-radius:3px}.cell.empty{background:#f1f4f1}.cell.doubt{background:#ffe9a8}.warn{color:#8a5a00;font-size:14px;margin:9px 0 0}.cell.hit{background:#42b968;color:#083b1a;box-shadow:inset 0 0 0 2px #16843b}.editgrid{margin-top:9px;background:transparent;padding:0}.editgrid input{width:100%;min-width:0;text-align:center;padding:5px 0;border:1px solid #ccd8ce;border-radius:4px}.result{padding:12px;border-radius:10px;margin-top:12px;font-weight:650;display:none}.good{background:#e5f6e9;color:#17612d}.bad{background:#fff0ed;color:#9e2c20}.empty-state{text-align:center;color:#718077;padding:22px;border:1px dashed #d4dfd6;border-radius:12px}details{margin-top:10px}summary{cursor:pointer;color:#285d3b;font-weight:650;font-size:14px}@media(max-width:600px){header h1{font-size:21px}.panel{padding:14px}}
+</style></head><body>
+<header><h1>🎱 Tombola – Le mie cartelle</h1><p>Carica le cartelle, registra le estrazioni e individua subito i numeri.</p></header>
 <main>
-  <section class="panel">
-    <h2>1. Carica le cartelle</h2>
-    <p class="muted">Seleziona una o più foto. Inquadra ogni cartella dall'alto, con tutta la griglia visibile e ben illuminata.</p>
-    <div class="upload">
-      <input id="files" type="file" accept="image/*" multiple>
-      <div class="controls">
-        <button id="readBtn" disabled>Leggi le cartelle con OpenCV</button>
-        <button id="addEmptyBtn" class="secondary" type="button">+ Cartella manuale</button>
-        <span class="muted" id="status">Nessuna immagine selezionata</span>
-      </div>
-      <div class="progress"><div class="bar" id="bar"></div></div>
-    </div>
-    <p class="muted">Riconoscimento locale tramite OpenCV.js e confronto delle cifre. Dopo la lettura puoi correggere manualmente eventuali numeri.</p>
-  </section>
-
-  <section class="panel">
-    <h2>2. Numero estratto</h2>
-    <div class="controls" style="justify-content:flex-start">
-      <input id="drawn" type="number" min="1" max="90" placeholder="1–90">
-      <button id="addBtn">Inserisci numero</button>
-      <button class="secondary" id="undoBtn" disabled>Annulla ultimo</button>
-      <button class="secondary" id="resetBtn">Nuova partita</button>
-    </div>
-    <div id="result" class="result" role="status" aria-live="polite"></div>
-    <p class="muted" id="calledList">Numeri estratti: nessuno</p>
-  </section>
-
-  <section class="panel">
-    <h2>3. Le tue cartelle <span class="muted" id="count"></span></h2>
-    <div id="cards" class="cards"><div class="empty-state">Non hai ancora caricato cartelle.</div></div>
-  </section>
+<section class="panel"><h2>1. Carica le cartelle</h2><p class="muted">Seleziona una o più foto. Inquadra dall'alto, con tutta la griglia visibile e ben illuminata; in una foto possono esserci anche più cartelle.</p><div class="upload"><input id="files" type="file" accept="image/*" multiple><div class="controls"><button id="readBtn" disabled>Leggi le cartelle con OpenCV</button><span class="muted" id="status">Nessuna immagine selezionata</span></div><div class="progress"><div class="bar" id="bar"></div></div></div><p class="muted">Le foto restano sul tuo dispositivo: la lettura avviene nel browser con OpenCV.js. Le caselle in giallo sono quelle da controllare; puoi correggere ogni numero a mano.</p></section>
+<section class="panel"><h2>2. Numero estratto</h2><div class="controls" style="justify-content:flex-start"><input id="drawn" type="number" min="1" max="90" placeholder="1–90"><button id="addBtn">Inserisci numero</button><button class="secondary" id="undoBtn" disabled>Annulla ultimo</button><button class="secondary" id="resetBtn">Nuova partita</button></div><div id="result" class="result" role="status" aria-live="polite"></div><p class="muted" id="calledList">Numeri estratti: nessuno</p></section>
+<section class="panel"><h2>3. Le tue cartelle <span class="muted" id="count"></span></h2><div id="cards" class="cards"><div class="empty-state">Non hai ancora caricato cartelle.</div></div></section>
 </main>
-
 <script>
 'use strict';
-const $ = id => document.getElementById(id);
-const filesEl = $('files'), readBtn = $('readBtn'), statusEl = $('status');
-const bar = $('bar'), cardsEl = $('cards'), resultEl = $('result'), drawnEl = $('drawn');
-
-let cards = [], called = [], nextId = 1, templates = null, busy = false;
-let cvInstance = null, cvInitError = null, cvHooked = false;
-const yieldUI = () => new Promise(resolve => setTimeout(resolve, 0));
-
-filesEl.addEventListener('change', () => {
-  readBtn.disabled = !filesEl.files.length || busy;
-  statusEl.textContent = filesEl.files.length
-    ? `${filesEl.files.length} foto selezionata/e.`
-    : 'Nessuna immagine selezionata';
-  bar.style.width = '0%';
-});
-
-$('addEmptyBtn').onclick = () => {
-  cards.push({ id: nextId++, cells: Array(27).fill(null), sourceName: 'Inserimento manuale' });
-  render();
-};
-
-function showResult(ok, msg) {
-  resultEl.className = 'result ' + (ok ? 'good' : 'bad');
-  resultEl.textContent = msg;
-  resultEl.style.display = 'block';
-}
-
-function render() {
-  $('count').textContent = cards.length ? `(${cards.length})` : '';
-  if (!cards.length) {
-    cardsEl.innerHTML = '<div class="empty-state">Non hai ancora caricato cartelle.</div>';
-    return;
-  }
-  cardsEl.innerHTML = '';
-  for (const card of cards) {
-    const wrap = document.createElement('article');
-    wrap.className = 'card';
-
-    const head = document.createElement('div');
-    head.className = 'cardhead';
-    const name = document.createElement('strong');
-    name.textContent = `Cartella ${card.id}`;
-    const del = document.createElement('button');
-    del.className = 'danger';
-    del.textContent = 'Rimuovi';
-    del.onclick = () => { cards = cards.filter(x => x.id !== card.id); render(); };
-    head.append(name, del);
-    wrap.append(head);
-
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    for (let i = 0; i < 27; i++) {
-      const n = card.cells[i];
-      const cell = document.createElement('div');
-      cell.className = 'cell' + (n ? '' : ' empty') + (n && called.includes(n) ? ' hit' : '');
-      cell.textContent = n || '';
-      grid.append(cell);
-    }
-    wrap.append(grid);
-
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = 'Verifica / correggi i numeri';
-    details.append(summary);
-
-    const hint = document.createElement('p');
-    hint.className = 'muted';
-    hint.textContent = 'Griglia 3 × 9: lascia vuote le caselle senza numero.';
-    details.append(hint);
-
-    const edit = document.createElement('div');
-    edit.className = 'editgrid';
-    card.cells.forEach((n, i) => {
-      const inp = document.createElement('input');
-      inp.type = 'number';
-      inp.min = 1;
-      inp.max = 90;
-      inp.value = n || '';
-      inp.setAttribute('aria-label', `Riga ${Math.floor(i / 9) + 1}, colonna ${i % 9 + 1}`);
-      inp.onchange = () => {
-        const v = inp.value === '' ? null : Number(inp.value);
-        if (v !== null && (!Number.isInteger(v) || v < 1 || v > 90)) {
-          alert('Inserisci un numero da 1 a 90');
-          inp.value = card.cells[i] || '';
-          return;
-        }
-        card.cells[i] = v;
-        render();
-      };
-      edit.append(inp);
-    });
-    details.append(edit);
-    wrap.append(details);
-
-    const note = document.createElement('p');
-    note.className = 'muted';
-    note.textContent = card.sourceName;
-    wrap.append(note);
-    cardsEl.append(wrap);
-  }
-}
-
-function updateCalled() {
-  $('calledList').textContent = called.length
-    ? `Numeri estratti (${called.length}): ${called.join(', ')}`
-    : 'Numeri estratti: nessuno';
-  $('undoBtn').disabled = !called.length;
-  render();
-}
-
-function addNumber() {
-  const n = Number(drawnEl.value);
-  if (!Number.isInteger(n) || n < 1 || n > 90) {
-    showResult(false, 'Inserisci un numero valido da 1 a 90.');
-    return;
-  }
-  if (called.includes(n)) {
-    showResult(false, `Il ${n} è già stato estratto.`);
-    return;
-  }
-  called.push(n);
-  const found = cards.filter(c => c.cells.includes(n));
-  showResult(
-    !!found.length,
-    found.length
-      ? `🎉 Numero ${n}: presente in ${found.length} cartella/e — ${found.map(c => 'Cartella ' + c.id).join(', ')}.`
-      : `Il numero ${n} non si trova in nessuna cartella.`
-  );
-  drawnEl.value = '';
-  updateCalled();
-}
-
-$('addBtn').onclick = addNumber;
-drawnEl.addEventListener('keydown', e => { if (e.key === 'Enter') addNumber(); });
-$('undoBtn').onclick = () => { called.pop(); resultEl.style.display = 'none'; updateCalled(); };
-$('resetBtn').onclick = () => {
-  if (confirm('Cancellare i numeri estratti e iniziare una nuova partita?')) {
-    called = [];
-    resultEl.style.display = 'none';
-    updateCalled();
-  }
-};
-
-function resolveCVInstance() {
-  if (cvInstance && cvInstance.Mat) return cvInstance;
-
-  for (const c of [window.cv, window.Module]) {
-    if (c && typeof c === 'object' && c.Mat && c.imread && c.cvtColor) {
-      cvInstance = c;
-      window.__cvReady = true;
-      return cvInstance;
-    }
-  }
-
-  const cvx = window.cv;
-  if (!cvHooked && cvx) {
-    if (typeof cvx.then === 'function') {
-      cvHooked = true;
-      cvx.then(
-        inst => {
-          if (inst && inst.Mat) {
-            cvInstance = inst;
-            window.__cvReady = true;
-          } else if (window.cv && window.cv.Mat) {
-            cvInstance = window.cv;
-            window.__cvReady = true;
-          }
-        },
-        err => { cvInitError = err || Error('Errore inizializzazione OpenCV.js'); }
-      );
-    } else if (typeof cvx === 'function') {
-      cvHooked = true;
-      try {
-        const maybe = cvx(window.Module || {});
-        if (maybe && typeof maybe.then === 'function') {
-          maybe.then(
-            inst => { if (inst && inst.Mat) { cvInstance = inst; window.__cvReady = true; } },
-            err => { cvInitError = err || Error('Errore inizializzazione OpenCV.js'); }
-          );
-        } else if (maybe && maybe.Mat) {
-          cvInstance = maybe;
-          window.__cvReady = true;
-        }
-      } catch (err) {
-        cvInitError = err;
-      }
-    } else if (typeof cvx === 'object') {
-      cvHooked = true;
-      const prev = cvx.onRuntimeInitialized;
-      cvx.onRuntimeInitialized = () => {
-        if (typeof prev === 'function') prev();
-        if (cvx.Mat) {
-          cvInstance = cvx;
-          window.__cvReady = true;
-        }
-      };
-    }
-  }
-  return null;
-}
-
-async function waitForCV() {
-  const start = Date.now();
-  while (Date.now() - start < 45000) {
-    if (window.__cvError) {
-      throw Error('Download di OpenCV.js fallito (rete, CDN o blocco contenuti).');
-    }
-    if (cvInitError) throw cvInitError;
-
-    const ready = resolveCVInstance();
-    if (ready) return { cv: ready };
-
-    const sec = Math.floor((Date.now() - start) / 1000);
-    const fase = window.__cvLoaded ? 'inizializzazione WebAssembly' : 'download opencv.js';
-    statusEl.textContent = `Caricamento OpenCV (${fase})… ${sec}s`;
-    await new Promise(r => setTimeout(r, 150));
-  }
-  throw Error(
-    window.__cvLoaded
-      ? 'OpenCV.js scaricato, ma WebAssembly non pronto dopo 45s. Controlla la Console (F12).'
-      : 'Download di OpenCV.js non completato dopo 45s (controlla rete/firewall o Network in F12).'
-  );
-}
-
-function loadImg(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(Error('Impossibile aprire ' + file.name)); };
-    img.src = url;
+const $=id=>document.getElementById(id),filesEl=$('files'),readBtn=$('readBtn'),statusEl=$('status'),bar=$('bar'),cardsEl=$('cards'),resultEl=$('result'),drawnEl=$('drawn');
+let cards=[],called=[],nextId=1,busy=false;
+const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+filesEl.addEventListener('change',()=>{readBtn.disabled=!filesEl.files.length||busy;statusEl.textContent=filesEl.files.length?`${filesEl.files.length} foto selezionata/e.`:'Nessuna immagine selezionata';bar.style.width='0%'});
+function showResult(ok,msg){resultEl.className='result '+(ok?'good':'bad');resultEl.textContent=msg;resultEl.style.display='block'}
+function paintCell(cell,card,i){const n=card.cells[i];cell.className='cell'+(n?'':' empty')+(card.doubt.has(i)?' doubt':'')+(n&&called.includes(n)?' hit':'');cell.textContent=n||''}
+function rowWarning(card){const bad=[0,1,2].map(r=>[r+1,card.cells.slice(r*9,r*9+9).filter(Boolean).length]).filter(x=>x[1]!==5);return bad.length?'Da controllare: '+bad.map(([r,n])=>`riga ${r} con ${n} ${n===1?'numero':'numeri'} invece di 5`).join(', ')+'.':''}
+function render(){ $('count').textContent=cards.length?`(${cards.length})`:'';if(!cards.length){cardsEl.innerHTML='<div class="empty-state">Non hai ancora caricato cartelle.</div>';return}cardsEl.innerHTML='';for(const card of cards){const wrap=document.createElement('article');wrap.className='card';const head=document.createElement('div');head.className='cardhead';const name=document.createElement('strong');name.textContent=`Cartella ${card.id}`;const del=document.createElement('button');del.className='danger';del.textContent='Rimuovi';del.onclick=()=>{cards=cards.filter(x=>x.id!==card.id);render()};head.append(name,del);wrap.append(head);const grid=document.createElement('div');grid.className='grid';for(let i=0;i<27;i++){const cell=document.createElement('div');paintCell(cell,card,i);grid.append(cell)}wrap.append(grid);const warn=document.createElement('p');warn.className='warn';warn.textContent=rowWarning(card);wrap.append(warn);const details=document.createElement('details');details.open=!!card.open;details.ontoggle=()=>{card.open=details.open};const summary=document.createElement('summary');summary.textContent='Verifica / correggi i numeri';details.append(summary);const hint=document.createElement('p');hint.className='muted';hint.textContent='Griglia 3 × 9: lascia vuote le caselle senza numero.';details.append(hint);const edit=document.createElement('div');edit.className='editgrid';card.cells.forEach((n,i)=>{const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=90;inp.value=n||'';inp.setAttribute('aria-label',`Riga ${Math.floor(i/9)+1}, colonna ${i%9+1}`);inp.onchange=()=>{const v=inp.value===''?null:Number(inp.value);if(v!==null&&(!Number.isInteger(v)||v<1||v>90)){alert('Inserisci un numero da 1 a 90');inp.value=card.cells[i]||'';return}card.cells[i]=v;card.doubt.delete(i);paintCell(grid.children[i],card,i);warn.textContent=rowWarning(card)};edit.append(inp)});details.append(edit);wrap.append(details);const note=document.createElement('p');note.className='muted';note.textContent=card.sourceName;wrap.append(note);cardsEl.append(wrap)}}
+function updateCalled(){$('calledList').textContent=called.length?`Numeri estratti (${called.length}): ${called.join(', ')}`:'Numeri estratti: nessuno';$('undoBtn').disabled=!called.length;render()}
+function addNumber(){const n=Number(drawnEl.value);if(!Number.isInteger(n)||n<1||n>90){showResult(false,'Inserisci un numero valido da 1 a 90.');return}if(called.includes(n)){showResult(false,`Il ${n} è già stato estratto.`);return}called.push(n);const found=cards.filter(c=>c.cells.includes(n));showResult(!!found.length,found.length?`🎉 Numero ${n}: presente in ${found.length} cartella/e — ${found.map(c=>'Cartella '+c.id).join(', ')}.`:`Il numero ${n} non si trova in nessuna cartella.`);drawnEl.value='';updateCalled()}
+$('addBtn').onclick=addNumber;drawnEl.addEventListener('keydown',e=>{if(e.key==='Enter')addNumber()});$('undoBtn').onclick=()=>{called.pop();resultEl.style.display='none';updateCalled()};$('resetBtn').onclick=()=>{if(confirm('Cancellare i numeri estratti e iniziare una nuova partita?')){called=[];resultEl.style.display='none';updateCalled()}};
+function loadImg(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Impossibile aprire '+file.name))};img.src=url})}
+/* ---------- Caricamento di OpenCV.js ---------- */
+const CV_URLS=[
+  'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js',
+  'https://docs.opencv.org/4.10.0/opencv.js'
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const cvUsable=()=>!!(window.cv&&window.cv.Mat&&window.cv.imread);
+function loadScript(url){
+  return new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src=url;s.async=true;s.onload=()=>resolve();
+    s.onerror=()=>{s.remove();reject(Error('Download non riuscito: '+url))};
+    document.head.append(s);
   });
 }
+async function startCV(){
+  for(const url of CV_URLS){
+    try{
+      await loadScript(url);
+      // ATTENZIONE: mai "await cv" né "return cv" da una funzione async. In questa versione
+      // cv ha un metodo then() che restituisce sé stesso: l'attesa non finirebbe mai.
+      if(window.cv instanceof Promise)window.cv=await window.cv;
+      for(let i=0;i<1200&&!cvUsable();i++)await sleep(50);
+      if(cvUsable())return;
+    }catch(e){console.warn(e)}
+  }
+  throw Error('OpenCV.js non caricato: controlla la connessione e riprova.');
+}
+let cvStarting=null;
+function ensureCV(){
+  if(!cvStarting)cvStarting=startCV().catch(e=>{cvStarting=null;throw e});
+  return cvStarting;
+}
+ensureCV().catch(()=>{}); // inizia subito, così è pronto quando serve
 
-function nonZeroBounds(binMat, margin = 0) {
-  const rows = binMat.rows, cols = binMat.cols;
-  const x0 = Math.min(margin, cols), x1 = Math.max(x0, cols - margin);
-  const y0 = Math.min(margin, rows), y1 = Math.max(y0, rows - margin);
-  let minX = x1, minY = y1, maxX = -1, maxY = -1;
-  for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) {
-      if (binMat.ucharAt(y, x) > 0) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+/* ---------- Riconoscimento delle cifre (piccola rete neurale 320-H-10) ---------- */
+const MODEL={"s": [0.007901815697550774, 0.019171051681041718, 0.005385769065469503, 0.0041140420362353325], "w": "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"};
+const NET=(()=>{
+  const raw=atob(MODEL.w),q=new Int8Array(raw.length);
+  for(let i=0;i<raw.length;i++)q[i]=raw.charCodeAt(i)<<24>>24;
+  const H=(q.length-10)/331,parts=[320*H,H*10,H,10];
+  let o=0;
+  const [w1,w2,b1,b2]=parts.map((n,k)=>{const f=Float32Array.from(q.subarray(o,o+n),v=>v*MODEL.s[k]);o+=n;return f});
+  return {H,w1,w2,b1,b2};
+})();
+function digitProbs(x){
+  const {H,w1,w2,b1,b2}=NET,h=Float32Array.from(b1),out=Array.from(b2);
+  for(let i=0;i<320;i++)if(x[i])for(let j=0;j<H;j++)h[j]+=x[i]*w1[i*H+j];
+  for(let j=0;j<H;j++)if(h[j]>0)for(let k=0;k<10;k++)out[k]+=h[j]*w2[j*10+k];
+  const m=Math.max(...out),e=out.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);
+  return e.map(v=>v/s);
+}
+
+/* ---------- Ricerca delle cartelle nella foto ---------- */
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+function findCells(gray,block,c,mode){ // caselle = "buchi" rettangolari racchiusi dalle linee
+  const bw=new cv.Mat(),hier=new cv.Mat(),cs=new cv.MatVector(),cells=[];
+  try{
+    cv.adaptiveThreshold(gray,bw,255,cv.ADAPTIVE_THRESH_MEAN_C,mode,block,c);
+    cv.findContours(bw,cs,hier,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE);
+    const total=gray.cols*gray.rows;
+    for(let i=0;i<cs.size();i++){
+      const parent=hier.data32S[i*4+3];
+      if(parent<0)continue;
+      const k=cs.get(i),area=cv.contourArea(k);
+      if(area>total/12000&&area<total/12){
+        const r=cv.minAreaRect(k);
+        let w=r.size.width,h=r.size.height,a=r.angle;
+        while(a>45){a-=90;[w,h]=[h,w]}
+        while(a<=-45){a+=90;[w,h]=[h,w]}
+        if(area/(w*h)>.68&&w/h>.35&&w/h<3)cells.push({x:r.center.x,y:r.center.y,w,h,a,area,parent});
       }
+      k.delete();
     }
-  }
-  if (maxX < minX) return null;
-  return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+  }finally{bw.delete();hier.delete();cs.delete()}
+  return cells;
 }
-
-function normalizeGlyph(binMat, rect, cv) {
-  const glyph = binMat.roi(new cv.Rect(rect.x, rect.y, rect.width, rect.height));
-  const scaled = new cv.Mat();
-  const sq = new cv.Mat(48, 48, cv.CV_8UC1, new cv.Scalar(0));
-  let dst = null;
-  try {
-    const factor = Math.min(38 / rect.width, 38 / rect.height);
-    const ww = Math.max(1, Math.round(rect.width * factor));
-    const hh = Math.max(1, Math.round(rect.height * factor));
-    cv.resize(glyph, scaled, new cv.Size(ww, hh), 0, 0, cv.INTER_AREA);
-    dst = sq.roi(new cv.Rect(Math.floor((48 - ww) / 2), Math.floor((48 - hh) / 2), ww, hh));
-    scaled.copyTo(dst);
-    return sq;
-  } catch (e) {
-    sq.delete();
-    throw e;
-  } finally {
-    glyph.delete();
-    scaled.delete();
-    if (dst) dst.delete();
-  }
-}
-
-function detectGrid(src, cv) {
-  const gray = new cv.Mat(), bw = new cv.Mat(), hor = new cv.Mat(), ver = new cv.Mat();
-  const mix = new cv.Mat(), hier = new cv.Mat(), contours = new cv.MatVector();
-  let hk, vk, dk;
-  try {
-    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-    cv.adaptiveThreshold(gray, bw, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 31, 9);
-    hk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(Math.max(15, Math.round(src.cols / 25)), 1));
-    vk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(1, Math.max(15, Math.round(src.rows / 12))));
-    cv.morphologyEx(bw, hor, cv.MORPH_OPEN, hk);
-    cv.morphologyEx(bw, ver, cv.MORPH_OPEN, vk);
-    cv.bitwise_or(hor, ver, mix);
-    dk = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
-    cv.dilate(mix, mix, dk);
-    cv.findContours(mix, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-    let best = null, scoreBest = 0;
-    for (let i = 0; i < contours.size(); i++) {
-      const c = contours.get(i);
-      const r = cv.boundingRect(c);
-      const ratio = r.width / Math.max(1, r.height);
-      const area = r.width * r.height;
-      if (ratio > 1.4 && ratio < 4.2 && r.width > src.cols * 0.3 && r.height > src.rows * 0.12) {
-        const score = area / (1 + Math.abs(ratio - 2.8));
-        if (score > scoreBest) {
-          scoreBest = score;
-          best = { x: r.x, y: r.y, w: r.width, h: r.height };
+function lattices(cells){ // raggruppa le caselle vicine e assegna a ciascuna colonna i e riga j
+  const byParent=new Map();
+  for(const c of cells){if(!byParent.has(c.parent))byParent.set(c.parent,[]);byParent.get(c.parent).push(c)}
+  const groups=[],rest=[];
+  for(const g of byParent.values())g.length>=14?groups.push(g):rest.push(...g);
+  if(rest.length>=14)groups.push(rest);
+  const found=[];
+  for(const g of groups){
+    const free=new Set(g);
+    while(free.size>=14){
+      const seed=free.values().next().value,cluster=[seed];
+      free.delete(seed);seed.i=seed.j=0;
+      for(let q=0;q<cluster.length;q++){
+        const A=cluster[q],t=A.a*Math.PI/180,cos=Math.cos(t),sin=Math.sin(t);
+        for(const B of [...free]){
+          const ratio=B.area/A.area;
+          if(ratio<.5||ratio>2)continue;
+          const dx=B.x-A.x,dy=B.y-A.y,u=(dx*cos+dy*sin)/((A.w+B.w)/2),v=(-dx*sin+dy*cos)/((A.h+B.h)/2);
+          const iu=Math.round(u),iv=Math.round(v);
+          if(Math.abs(iu)+Math.abs(iv)!==1||Math.abs(u-iu)>.38||Math.abs(v-iv)>.38)continue;
+          B.i=A.i+iu;B.j=A.j+iv;free.delete(B);cluster.push(B);
         }
       }
-      c.delete();
+      if(cluster.length>=14)found.push(cluster);
     }
-    return best;
-  } finally {
-    gray.delete(); bw.delete(); hor.delete(); ver.delete();
-    mix.delete(); hier.delete(); contours.delete();
-    if (hk) hk.delete();
-    if (vk) vk.delete();
-    if (dk) dk.delete();
+  }
+  return found;
+}
+function trim(cells,key,size){ // elimina righe/colonne spurie ai bordi
+  for(;;){
+    const v=cells.map(c=>c[key]),lo=Math.min(...v),hi=Math.max(...v);
+    if(hi-lo+1<=size)return cells;
+    const nl=v.filter(x=>x===lo).length,nh=v.filter(x=>x===hi).length;
+    cells=cells.filter(c=>c[key]!==(nl<=nh?lo:hi));
   }
 }
+function splitCards(cluster){
+  const span=k=>{const v=cluster.map(c=>c[k]);return Math.max(...v)-Math.min(...v)+1};
+  let cells=cluster,side=false;
+  if(span('i')<9){ // foto di lato: le 9 colonne sono verticali
+    if(span('j')<9)return [];
+    cells=cluster.map(c=>({...c,i:c.j,j:-c.i,w:c.h,h:c.w}));side=true;
+  }
+  cells=trim(cells,'i',9);
+  const i0=Math.min(...cells.map(c=>c.i)),count=new Map();
+  cells.forEach(c=>count.set(c.j,(count.get(c.j)||0)+1));
+  const rows=[...count.keys()].filter(j=>count.get(j)>=3).sort((a,b)=>a-b),out=[];
+  if(rows.length<3)return [];
+  const first=rows[0],n=Math.floor((rows[rows.length-1]-first+1)/3);
+  for(let k=0;k<n;k++){
+    const part=cells.filter(c=>c.j>=first+k*3&&c.j<first+k*3+3).map(c=>({...c,i:c.i-i0,j:c.j-first-k*3}));
+    if(part.length>=14&&new Set(part.map(c=>c.j)).size===3)out.push({cells:part,side});
+  }
+  return out;
+}
+function findCards(gray){
+  const side=Math.max(gray.cols,gray.rows),odd=v=>Math.max(3,Math.round(v)|1);
+  const tries=[[45,9],[90,7],[25,12],[45,4]].map(([d,c])=>[odd(side/d),c,cv.THRESH_BINARY_INV]);
+  tries.push([odd(side/45),-7,cv.THRESH_BINARY]); // linee chiare su fondo colorato
+  let best=[],score=0;
+  for(const t of tries){
+    const cards=lattices(findCells(gray,...t)).flatMap(splitCards),s=cards.reduce((a,c)=>a+c.cells.length,0);
+    if(s>score){score=s;best=cards}
+    if(best.length&&score>=best.length*27)break;
+  }
+  const pos=c=>({x:median(c.cells.map(q=>q.x)),y:median(c.cells.map(q=>q.y)),h:median(c.cells.map(q=>q.h))});
+  return best.sort((a,b)=>{const p=pos(a),q=pos(b);return Math.abs(p.y-q.y)>1.5*p.h?p.y-q.y:p.x-q.x});
+}
 
-async function prepareGrid(file, cv) {
-  const img = await loadImg(file);
-  await yieldUI();
-  const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(img.width * scale));
-  canvas.height = Math.max(1, Math.round(img.height * scale));
-  canvas.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, canvas.width, canvas.height);
-
-  const src = cv.imread(canvas);
-  let roi = null, norm = null;
-  try {
-    statusEl.textContent = `OpenCV: ricerca della griglia in ${file.name}…`;
-    await yieldUI();
-    const b = detectGrid(src, cv);
-    if (!b) throw Error('Griglia non individuata in ' + file.name + '. Usa una foto frontale con tutta la cartella visibile.');
-
-    const padX = Math.round(b.w * 0.008), padY = Math.round(b.h * 0.015);
-    const x = Math.max(0, b.x + padX), y = Math.max(0, b.y + padY);
-    const w = Math.min(src.cols - x, b.w - 2 * padX), h = Math.min(src.rows - y, b.h - 2 * padY);
-    roi = src.roi(new cv.Rect(x, y, w, h));
-    norm = new cv.Mat();
-    cv.resize(roi, norm, new cv.Size(900, 300), 0, 0, cv.INTER_AREA);
-
-    const out = document.createElement('canvas');
-    cv.imshow(out, norm);
+/* ---------- Lettura di una cartella ---------- */
+const CW=96;
+function straighten(gray,card){ // raddrizza la cartella: ogni casella diventa CW x ch
+  const ch=Math.round(CW*Math.min(2,Math.max(.5,median(card.cells.map(c=>c.h/c.w))))),from=[],to=[];
+  for(const c of card.cells){from.push(c.x,c.y);to.push((c.i+.5)*CW,(c.j+.5)*ch)}
+  const n=card.cells.length,a=cv.matFromArray(n,1,cv.CV_32FC2,from),b=cv.matFromArray(n,1,cv.CV_32FC2,to),out=new cv.Mat();
+  let M=null;
+  try{
+    M=cv.findHomography(a,b,cv.RANSAC,6);
+    if(M.empty())throw Error('Impossibile raddrizzare la cartella.');
+    cv.warpPerspective(gray,out,M,new cv.Size(CW*9,ch*3),cv.INTER_LINEAR,cv.BORDER_REPLICATE);
     return out;
-  } finally {
-    src.delete();
-    if (roi) roi.delete();
-    if (norm) norm.delete();
-  }
+  }catch(e){out.delete();throw e}
+  finally{a.delete();b.delete();if(M)M.delete()}
 }
-
-async function makeTemplates(cv) {
-  if (templates && templates.length === 90) return templates;
-  const built = [];
-  for (let n = 1; n <= 90; n++) {
-    const c = document.createElement('canvas');
-    c.width = 80; c.height = 80;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 80, 80);
-    ctx.fillStyle = 'black';
-    ctx.font = `bold ${n < 10 ? 56 : 46}px Arial, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(n), 40, 41);
-
-    const m = cv.imread(c), g = new cv.Mat(), bw = new cv.Mat();
-    try {
-      cv.cvtColor(m, g, cv.COLOR_RGBA2GRAY);
-      cv.threshold(g, bw, 180, 255, cv.THRESH_BINARY_INV);
-      const rect = nonZeroBounds(bw, 0);
-      if (rect) built.push({ n, mat: normalizeGlyph(bw, rect, cv) });
-    } finally {
-      m.delete(); g.delete(); bw.delete();
+function glyphs(cell,single){ // separa le cifre dal fondo; restituisce 0, 1 o 2 maschere già normalizzate
+  const W=cell.cols,H=cell.rows,px=Uint8Array.from(cell.data),sorted=Uint8Array.from(px).sort();
+  const at=p=>sorted[Math.min(px.length-1,Math.floor(p*px.length))];
+  const mid=at(.5),dark=mid-at(.012),light=at(.988)-mid,inv=light>dark*1.5;
+  const contrast=inv?light:dark;
+  if(contrast<Math.max(22,mid*.17))return [];
+  const cut=inv?mid+contrast/2:mid-contrast/2;
+  const bw=new cv.Mat(H,W,cv.CV_8UC1),lab=new cv.Mat(),st=new cv.Mat(),ce=new cv.Mat();
+  try{
+    for(let i=0;i<px.length;i++)bw.data[i]=(inv?px[i]>cut:px[i]<cut)?255:0;
+    const n=cv.connectedComponentsWithStats(bw,lab,st,ce,8,cv.CV_32S);
+    let parts=[];
+    for(let k=1;k<n;k++){
+      const [x,y,w,h,area]=st.data32S.subarray(k*5,k*5+5),edge=x<=1||y<=1||x+w>=W-1||y+h>=H-1;
+      if(area<12||(edge&&(w<W*.12||h<H*.25||w>W*.9||h>H*.96)))continue;
+      parts.push({x,y,w,h,ids:[k]});
     }
-    if (n % 10 === 0) {
-      statusEl.textContent = `Preparo i modelli OpenCV: ${n}/90`;
-      await yieldUI();
+    parts.sort((a,b)=>a.x-b.x);
+    for(let i=0;i+1<parts.length;){ // ricompone le cifre spezzate
+      const a=parts[i],b=parts[i+1],ov=Math.min(a.x+a.w,b.x+b.w)-b.x;
+      if(ov>.5*Math.min(a.w,b.w)){
+        const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
+        parts.splice(i,2,{x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y,ids:[...a.ids,...b.ids]});
+      }else i++;
     }
-  }
-  templates = built;
-  return templates;
-}
-
-function recognizeCell(cell, colIndex, cv, model) {
-  const mx = Math.round(cell.cols * 0.10), my = Math.round(cell.rows * 0.10);
-  const inner = cell.roi(new cv.Rect(mx, my, Math.max(1, cell.cols - 2 * mx), Math.max(1, cell.rows - 2 * my)));
-  const gray = new cv.Mat(), bw = new cv.Mat(), mean = new cv.Mat(), stddev = new cv.Mat();
-  const bwCopy = new cv.Mat(), contours = new cv.MatVector(), hier = new cv.Mat();
-  let sq = null;
-
-  try {
-    cv.cvtColor(inner, gray, cv.COLOR_RGBA2GRAY);
-    cv.meanStdDev(gray, mean, stddev);
-    if (stddev.data64F[0] < 18) return null;
-
-    cv.threshold(gray, bw, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU);
-    bw.copyTo(bwCopy);
-    cv.findContours(bwCopy, contours, hier, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-    let minX = bw.cols, minY = bw.rows, maxX = -1, maxY = -1;
-    for (let i = 0; i < contours.size(); i++) {
-      const cnt = contours.get(i);
-      const r = cv.boundingRect(cnt);
-      const area = cv.contourArea(cnt);
-      cnt.delete();
-      if (area < 25) continue;
-      if (r.height < bw.rows * 0.18 || r.height > bw.rows * 0.92) continue;
-      if (r.width > bw.cols * 0.92) continue;
-      if (r.x < minX) minX = r.x;
-      if (r.y < minY) minY = r.y;
-      if (r.x + r.width > maxX) maxX = r.x + r.width;
-      if (r.y + r.height > maxY) maxY = r.y + r.height;
-    }
-
-    if (maxX <= minX || maxY <= minY) return null;
-    const rx = Math.max(0, minX);
-    const ry = Math.max(0, minY);
-    const rw = Math.min(bw.cols, maxX) - rx;
-    const rh = Math.min(bw.rows, maxY) - ry;
-    if (rw < 6 || rh < 12) return null;
-
-    sq = normalizeGlyph(bw, { x: rx, y: ry, width: rw, height: rh }, cv);
-
-    const minN = colIndex === 0 ? 1 : colIndex * 10;
-    const maxN = colIndex === 0 ? 9 : (colIndex === 8 ? 90 : colIndex * 10 + 9);
-
-    let best = null, bestScore = -1;
-    for (const t of model) {
-      if (t.n < minN || t.n > maxN) continue;
-      const res = new cv.Mat();
-      cv.matchTemplate(sq, t.mat, res, cv.TM_CCOEFF_NORMED);
-      const score = res.data32F[0];
-      res.delete();
-      if (score > bestScore) {
-        bestScore = score;
-        best = t.n;
+    parts=parts.filter(p=>p.h>=H*.24);
+    const top=Math.max(0,...parts.map(p=>p.h));
+    parts=parts.filter(p=>p.h>=top*.6);
+    if(parts.length>2)parts=parts.sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,2).sort((a,b)=>a.x-b.x);
+    const mask=(p,x0,x1)=>{
+      const m=new Uint8Array((x1-x0)*p.h);
+      for(let y=0;y<p.h;y++)for(let x=x0;x<x1;x++)if(p.ids.includes(lab.data32S[(p.y+y)*W+x]))m[y*(x1-x0)+x-x0]=255;
+      return normalize(m,x1-x0,p.h);
+    };
+    if(!single&&parts.length===1&&parts[0].w>parts[0].h*.98){ // due cifre che si toccano
+      const p=parts[0];let bestX=0,low=1e9;
+      for(let x=p.x+Math.round(p.w*.3);x<p.x+p.w*.7;x++){
+        let s=0;for(let y=p.y;y<p.y+p.h;y++)if(bw.data[y*W+x])s++;
+        s+=Math.abs(x-p.x-p.w/2)/p.w*p.h*.3;
+        if(s<low){low=s;bestX=x}
       }
+      const two=[mask(p,p.x,bestX),mask(p,bestX,p.x+p.w)].filter(Boolean);two.split=true;return two;
     }
-    return bestScore >= 0.42 ? best : null;
-  } finally {
-    inner.delete(); gray.delete(); bw.delete(); mean.delete(); stddev.delete();
-    bwCopy.delete(); contours.delete(); hier.delete();
-    if (sq) sq.delete();
-  }
+    return parts.map(p=>mask(p,p.x,p.x+p.w)).filter(Boolean);
+  }finally{bw.delete();lab.delete();st.delete();ce.delete()}
 }
-
-async function recognize(file, cv, index, total) {
-  const grid = await prepareGrid(file, cv);
-  const model = await makeTemplates(cv);
-  const full = cv.imread(grid);
-  const cells = Array(27).fill(null);
-  try {
-    for (let i = 0; i < 27; i++) {
-      const r = Math.floor(i / 9), c = i % 9;
-      const x = Math.round(c * full.cols / 9);
-      const y = Math.round(r * full.rows / 3);
-      const w = Math.round((c + 1) * full.cols / 9) - x;
-      const h = Math.round((r + 1) * full.rows / 3) - y;
-      const cell = full.roi(new cv.Rect(x, y, w, h));
-      try {
-        cells[i] = recognizeCell(cell, c, cv, model);
-      } finally {
-        cell.delete();
+function normalize(m,w,h){ // ritaglia la cifra e la centra in 16 x 20, come nell'addestramento
+  let x0=w,x1=-1,y0=h,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;
+  const gw=x1-x0+1,gh=y1-y0+1,a=new cv.Mat(gh,gw,cv.CV_8UC1),b=new cv.Mat(),out=new Float32Array(320);
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)a.data[y*gw+x]=m[(y+y0)*w+x+x0];
+  const s=Math.min(20/gh,16/gw),nw=Math.max(1,Math.round(gw*s)),nh=Math.max(1,Math.round(gh*s));
+  cv.resize(a,b,new cv.Size(nw,nh),0,0,cv.INTER_AREA);
+  const oy=(20-nh)>>1,ox=(16-nw)>>1;
+  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)out[(y+oy)*16+x+ox]=b.data[y*nw+x]/255;
+  a.delete();b.delete();
+  return out;
+}
+// Nella tombola la colonna indica la decina: 1–9, 10–19, … 80–90. Aiuta a scegliere fra cifre simili.
+const inColumn=(n,c)=>n===90?c===8:Math.floor(n/10)===c;
+function readNumber(g,col,strict){
+  const p=g.map(digitProbs),off=strict?1e-6:.01;let best=null,top=0,sum=0,fit=0;
+  if(col===0&&strict&&p.length===2)p.splice(Math.max(...p[0])<Math.max(...p[1])?0:1,1);
+  for(let n=1;n<=90;n++){
+    if((n>9?2:1)!==p.length)continue;
+    const like=p.length===2?p[0][Math.floor(n/10)]*p[1][n%10]:p[0][n],ok=inColumn(n,col),v=like*(ok?1:off)+1e-12;
+    if(ok)fit+=like;
+    sum+=v;if(v>top){top=v;best=n}
+  }
+  return {n:best,sure:top/sum,fit};
+}
+function readCard(flat){
+  const ch=flat.rows/3,ix=Math.round(CW*.05),iy=Math.round(ch*.05),seen=[];
+  for(let i=0;i<27;i++){
+    const r=Math.floor(i/9),c=i%9,roi=flat.roi(new cv.Rect(c*CW+ix,r*ch+iy,CW-2*ix,ch-2*iy)),cell=roi.clone();
+    roi.delete();
+    try{const g=glyphs(cell,c===0);if(g.length)seen.push({i,c,r,g,...readNumber(g,c,false)})}finally{cell.delete()}
+  }
+  const fit=seen.length?seen.reduce((a,s)=>a+s.fit,0)/seen.length:0;
+  let kept=seen;
+  if(seen.filter(s=>s.fit>.6).length>=9){ // cartella classica: valgono le regole della tombola
+    kept=seen.map(s=>({...s,...readNumber(s.g,s.c,true)}));
+    for(let r=0;r<3;r++){ // mai più di 5 numeri per riga: scarta disegni e macchie
+      const trust=s=>s.fit*(s.g.split?.5:1),row=kept.filter(s=>s.r===r).sort((a,b)=>trust(b)-trust(a)),extra=row.slice(5);
+      if(extra.length&&trust(extra[0])>.6)row[4].check=true; // scelta incerta: da controllare
+      kept=kept.filter(s=>!extra.includes(s));
+    }
+  }
+  const cells=Array(27).fill(null),doubt=new Set();
+  for(const s of kept){cells[s.i]=s.n;if(s.check||s.sure<.85||s.fit<.5||!inColumn(s.n,s.c))doubt.add(s.i)}
+  return {cells,doubt,fit};
+}
+function readAnyWay(gray,card){ // se la foto è capovolta o di lato, prova anche girandola
+  const flat=straighten(gray,card);
+  try{
+    const a=readCard(flat);
+    if(a.fit>.6)return a;
+    const turned=new cv.Mat();
+    try{cv.rotate(flat,turned,cv.ROTATE_180);const b=readCard(turned);return b.fit>a.fit?b:a}finally{turned.delete()}
+  }finally{flat.delete()}
+}
+async function recognize(file,onStep){
+  const img=await loadImg(file),scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,canvas.width,canvas.height);
+  const src=cv.imread(canvas),gray=new cv.Mat();
+  try{
+    cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray,gray,new cv.Size(3,3),0);
+    const found=findCards(gray),out=[];
+    for(let i=0;i<found.length;i++){
+      out.push(readAnyWay(gray,found[i]));
+      onStep((i+1)/found.length);await yieldUI();
+    }
+    return out;
+  }finally{src.delete();gray.delete()}
+}
+readBtn.onclick=async()=>{
+  if(busy)return;
+  const selected=[...filesEl.files];
+  if(!selected.length)return;
+  busy=true;readBtn.disabled=true;bar.style.width='0%';
+  let read=0;const failed=[];
+  try{
+    statusEl.textContent='Caricamento di OpenCV.js (la prima volta può richiedere un po\')…';
+    await ensureCV();
+    for(let i=0;i<selected.length;i++){
+      const file=selected[i];
+      statusEl.textContent=`Analisi di ${file.name} (${i+1}/${selected.length})…`;
+      await yieldUI();
+      let found=[];
+      try{found=await recognize(file,p=>{bar.style.width=`${(i+p)/selected.length*100}%`})}
+      catch(e){console.error(e)}
+      for(const f of found)cards.push({id:nextId++,cells:f.cells,doubt:f.doubt,sourceName:file.name});
+      read+=found.length;
+      if(!found.length){ // la foto non blocca le altre: cartella vuota da compilare a mano
+        failed.push(file.name);
+        cards.push({id:nextId++,cells:Array(27).fill(null),doubt:new Set(),open:true,sourceName:file.name+' – non letta: inserisci i numeri a mano'});
       }
-      statusEl.textContent = `${file.name}: analisi casella ${i + 1}/27`;
-      bar.style.width = `${((index + (i + 1) / 27) / total) * 100}%`;
-      await yieldUI();
-    }
-    return cells;
-  } finally {
-    full.delete();
-  }
-}
-
-readBtn.onclick = async () => {
-  if (busy) return;
-  const selected = [...filesEl.files];
-  if (!selected.length) return;
-  busy = true;
-  readBtn.disabled = true;
-  bar.style.width = '0%';
-  try {
-    statusEl.textContent = 'Caricamento OpenCV.js e WebAssembly…';
-    await yieldUI();
-    const { cv } = await waitForCV();
-    for (let i = 0; i < selected.length; i++) {
-      statusEl.textContent = `Analisi ${selected[i].name} (${i + 1}/${selected.length})…`;
-      await yieldUI();
-      const cells = await recognize(selected[i], cv, i, selected.length);
-      cards.push({ id: nextId++, cells, sourceName: selected[i].name });
       render();
     }
-    bar.style.width = '100%';
-    statusEl.textContent = `Completato: ${selected.length} cartella/e lette. Controlla e correggi i numeri riconosciuti.`;
-  } catch (e) {
-    console.error(e);
-    statusEl.textContent = 'Errore: ' + (e.message || e);
-    alert('Elaborazione non completata: ' + (e.message || e));
-  } finally {
-    busy = false;
-    readBtn.disabled = !filesEl.files.length;
-  }
+    bar.style.width='100%';
+    statusEl.textContent=(read?`Cartelle lette: ${read}. Controlla i numeri prima di giocare. `:'')+(failed.length?`Griglia non trovata in: ${failed.join(', ')}. Riprova con una foto dall'alto, oppure compila a mano la cartella vuota.`:'');
+    filesEl.value='';
+  }catch(e){console.error(e);statusEl.textContent='Errore: '+(e.message||e)}
+  finally{busy=false;readBtn.disabled=!filesEl.files.length}
 };
-
-render();
-updateCalled();
-</script>
-</body>
-</html>
+render();updateCalled();
+</script></body></html>
